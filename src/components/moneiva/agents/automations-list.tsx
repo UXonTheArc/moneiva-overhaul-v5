@@ -58,7 +58,7 @@ export function AutomationsList() {
     name: m.name,
     desc: `Joined from ${m.ids.map((id) => AUTOMATIONS.find((a) => a.id === id)?.name).join(" and ")}`,
     agents: [...new Set(m.ids.flatMap((id) => (AUTOMATIONS.find((a) => a.id === id)?.agents ?? "").split(", ")))].join(", "),
-    trigger: `${m.ids.length} parts, each keeps its start`,
+    trigger: "Each part keeps its own start",
     updated: { when: "Just now", by: "Taylor Morgan" },
     status: "live",
     last: "Just created",
@@ -185,6 +185,14 @@ export function AutomationsList() {
               <dl className="mt-auto grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 border-t pt-3 text-[13px]">
                 <dt className="text-muted-foreground">Starts when</dt>
                 <dd>{r.trigger}</dd>
+                {r.parts ? (
+                  <>
+                    <dt className="text-muted-foreground">Parts</dt>
+                    <dd className="flex items-center gap-1.5">
+                      <Layers3 className="size-3.5 text-muted-foreground" /> {r.parts} parts, each with its own start
+                    </dd>
+                  </>
+                ) : null}
                 <dt className="text-muted-foreground">Agents</dt>
                 <dd className={r.agents === "No agent" ? "text-muted-foreground" : undefined}>{r.agents}</dd>
                 <dt className="text-muted-foreground">{s === "archived" ? "Archived" : "Last run"}</dt>
@@ -238,7 +246,14 @@ export function AutomationsList() {
                       <RowChips r={r} />
                     </div>
                   </TableCell>
-                  <TableCell className="max-w-[220px] whitespace-normal text-muted-foreground">{r.trigger}</TableCell>
+                  <TableCell className="max-w-[220px] whitespace-normal text-muted-foreground">
+                    {r.trigger}
+                    {r.parts ? (
+                      <span className="mt-0.5 flex items-center gap-1 text-xs text-foreground/80">
+                        <Layers3 className="size-3 text-muted-foreground" /> {r.parts} parts
+                      </span>
+                    ) : null}
+                  </TableCell>
                   <TableCell>
                     <span className="flex flex-wrap items-center gap-1.5">
                       <StatusDot status={s} className={s === "archived" ? "text-muted-foreground" : undefined} />
@@ -352,11 +367,6 @@ function RowChips({ r }: { r: AutomationRow }) {
   const steps = stepsFor(r)
   return (
     <span className="mt-0.5 flex flex-wrap items-center gap-1">
-      {r.parts ? (
-        <span className="inline-flex w-fit items-center gap-1 rounded-md bg-indigo-50 px-1.5 text-[11px] font-medium text-blue-800 dark:bg-indigo-950 dark:text-blue-200">
-          <Layers3 className="size-3" /> {r.parts} parts
-        </span>
-      ) : null}
       {/* Plain text, not another badge: how big the workflow is, counted from its canvas. */}
       {steps ? (
         // The client's pill: white, thin grey border, round ends, lightning icon.
