@@ -1,6 +1,6 @@
 "use client"
 
-import { ChevronDown, CircleAlert, CircleDashed, Ellipsis, Layers3, ListOrdered, PenLine, Plus, Search, Share2, Sparkles, TriangleAlert, Workflow, X } from "lucide-react"
+import { ChevronDown, CircleAlert, CircleDashed, Ellipsis, Layers3, PenLine, Plus, Search, Share2, Sparkles, TriangleAlert, Workflow, X, Zap } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
@@ -359,8 +359,9 @@ function RowChips({ r }: { r: AutomationRow }) {
       ) : null}
       {/* Plain text, not another badge: how big the workflow is, counted from its canvas. */}
       {steps ? (
-        <span className="inline-flex w-fit items-center gap-1 text-xs font-medium text-foreground/80 tabular-nums">
-          <ListOrdered className="size-3.5 text-muted-foreground" /> {steps} steps
+        // The client's pill: white, thin grey border, round ends, lightning icon.
+        <span className="inline-flex h-5 w-fit items-center gap-1 rounded-full border bg-background px-2 text-xs text-foreground tabular-nums">
+          <Zap className="size-3 text-muted-foreground" /> {steps} steps
         </span>
       ) : null}
       {r.common ? (
