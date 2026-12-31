@@ -3,7 +3,7 @@ import { LEARNING_AGENTS, TASK_AGENTS } from "@/lib/moneiva/agents-data"
 import { AgentStrip } from "@/components/moneiva/home/agent-strip"
 import { PeriodMenu } from "@/components/moneiva/home/period-menu"
 import { Goals, NeedsYou, ReadyForAutopilot, WhatGotDone } from "@/components/moneiva/home/today"
-import { KpiPies } from "@/components/moneiva/home/kpi-pies"
+import { KpiCards } from "@/components/moneiva/home/kpi-cards"
 import { TabCard } from "@/components/moneiva/home/tab-card"
 
 export default function HomePage() {
@@ -32,7 +32,7 @@ export default function HomePage() {
       <TabCard
         label="How it's going"
         tabs={[
-          { id: "kpis", label: "KPIs", sub: "This week, from what your agents did.", link: { label: "Trends and KPIs", href: "/trends" }, content: <KpiPies /> },
+          { id: "kpis", label: "KPIs", sub: "This week. Blue is what Moneiva did on its own, orange is where someone stepped in.", link: { label: "Trends and KPIs", href: "/trends" }, content: <KpiCards /> },
           { id: "goals", label: "Your goals", sub: "This week, against the targets your team set.", link: { label: "Edit goals", href: "/trends" }, content: <Goals /> },
         ]}
       />
