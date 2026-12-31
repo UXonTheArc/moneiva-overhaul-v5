@@ -1,6 +1,6 @@
 "use client"
 
-import { Ellipsis, Layers3, Plus, Search, Sparkles, Workflow } from "lucide-react"
+import { Ellipsis, Layers3, PenLine, Plus, Search, Sparkles, Workflow } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
@@ -54,6 +54,7 @@ export function AutomationsList() {
     desc: `Joined from ${m.ids.map((id) => AUTOMATIONS.find((a) => a.id === id)?.name).join(" and ")}`,
     agents: [...new Set(m.ids.flatMap((id) => (AUTOMATIONS.find((a) => a.id === id)?.agents ?? "").split(", ")))].join(", "),
     trigger: `${m.ids.length} parts, each keeps its start`,
+    updated: { when: "Just now", by: "Taylor Morgan" },
     status: "live",
     last: "Just created",
     parts: m.ids.length,
@@ -162,8 +163,8 @@ export function AutomationsList() {
                   <span className="text-[13px] text-muted-foreground">{r.desc}</span>
                   <RowChips r={r} />
                   {r.draft && s !== "archived" ? (
-                    <span className="mt-0.5">
-                      <ToneBadge tone="blue">Draft changes</ToneBadge>
+                    <span className="mt-1">
+                      <Unpublished r={r} />
                     </span>
                   ) : null}
                 </span>
@@ -177,6 +178,10 @@ export function AutomationsList() {
                 <dd className={r.agents === "No agent" ? "text-muted-foreground" : undefined}>{r.agents}</dd>
                 <dt className="text-muted-foreground">{s === "archived" ? "Archived" : "Last run"}</dt>
                 <dd>{s === "archived" ? (r.archivedOn ?? "Archived today") : r.last}</dd>
+                <dt className="text-muted-foreground">Last updated</dt>
+                <dd>
+                  {r.updated.when} <span className="text-muted-foreground">by</span> {r.updated.by}
+                </dd>
               </dl>
               {s !== "archived" ? (
                 <Button variant="outline" size="sm" className="self-start" onClick={() => open(r)}>
@@ -198,6 +203,7 @@ export function AutomationsList() {
               <TableHead>Status</TableHead>
               <TableHead>Agents</TableHead>
               <TableHead>{filter === "archived" ? "Archived" : "Last run"}</TableHead>
+              <TableHead>Last updated</TableHead>
               <TableHead className="w-14">
                 <span className="sr-only">Actions</span>
               </TableHead>
@@ -225,11 +231,17 @@ export function AutomationsList() {
                   <TableCell>
                     <span className="flex flex-wrap items-center gap-1.5">
                       <StatusDot status={s} className={s === "archived" ? "text-muted-foreground" : undefined} />
-                      {r.draft && s !== "archived" ? <ToneBadge tone="blue">Draft changes</ToneBadge> : null}
+                      {r.draft && s !== "archived" ? <Unpublished r={r} /> : null}
                     </span>
                   </TableCell>
                   <TableCell className={`text-[13px] whitespace-normal ${r.agents === "No agent" ? "text-muted-foreground" : ""}`}>{r.agents}</TableCell>
-                  <TableCell className="text-muted-foreground">{s === "archived" ? (r.archivedOn ?? "Archived today") : r.last}</TableCell>
+                  <TableCell className="max-w-[160px] whitespace-normal text-muted-foreground">{s === "archived" ? (r.archivedOn ?? "Archived today") : r.last}</TableCell>
+                  <TableCell className="text-[13px] whitespace-nowrap">
+                    <span className="flex flex-col leading-snug">
+                      <span>{r.updated.when}</span>
+                      <span className="text-xs text-muted-foreground">by {r.updated.by}</span>
+                    </span>
+                  </TableCell>
                   <TableCell className="pr-4 text-right whitespace-nowrap">
                     {s !== "archived" ? (
                       <Button variant="ghost" size="sm" className="text-muted-foreground" onClick={() => open(r)}>
@@ -243,7 +255,7 @@ export function AutomationsList() {
             })}
             {rows.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={6} className="py-8 text-center text-muted-foreground">
+                <TableCell colSpan={7} className="py-8 text-center text-muted-foreground">
                   No workflows match.
                 </TableCell>
               </TableRow>
@@ -252,6 +264,17 @@ export function AutomationsList() {
         </Table>
       </Card>
     </>
+  )
+}
+
+/** Saved edits that aren't live yet. The published version keeps running until someone publishes. */
+function Unpublished({ r }: { r: AutomationRow }) {
+  return (
+    <ToneBadge tone="amber" className="gap-1" >
+      <span title={`${r.updated.by} saved changes ${r.updated.when.toLowerCase().startsWith("today") || r.updated.when.toLowerCase().startsWith("yesterday") ? r.updated.when.toLowerCase() : `on ${r.updated.when}`}. The published version keeps running until someone publishes.`} className="inline-flex items-center gap-1">
+        <PenLine className="size-3" /> Unpublished changes
+      </span>
+    </ToneBadge>
   )
 }
 

@@ -9,8 +9,11 @@ export type AutomationRow = {
   agents: string
   trigger: string
   status: AgentStatus
+  /** Saved edits not published yet. The live version keeps running until someone publishes. */
   draft?: boolean
   last: string
+  /** Last saved change (published or not) and who made it. */
+  updated: { when: string; by: string }
   href?: string
   archivedOn?: string
   /** Workflows made of several parts (each with its own start). */
@@ -20,18 +23,18 @@ export type AutomationRow = {
 }
 
 export const AUTOMATIONS: AutomationRow[] = [
-  { id: "pickup-confirmations", href: "/workflows/pickup-confirmations", parts: 6, name: "Pickup confirmations", desc: "Sorts pickup emails, then confirms, cancels or changes each pickup in Acme", agents: "Email and texts, Carrier check calls", trigger: "New email to pickups@example.test, and hourly", status: "live", last: "Couldn't finish, 11:00 AM" },
-  { id: "email-classification", href: "/workflows/email-classification", parts: 7, name: "Email classification", desc: "Reads each new email, decides what kind it is, and runs the part for that kind", agents: "Email and texts, OS&D check calls", trigger: "New email to service@example.test", status: "live", last: "2 min ago" },
-  { id: "grouping-bols", href: "/workflows/grouping-bols", parts: 5, name: "Grouping BOLs", desc: "One email per carrier for every load that needs a BOL, then follow-ups until each BOL comes back", agents: "Email and texts, Carrier check calls", trigger: "3 schedules: every 15 min, hourly, every 2 hours", status: "off", draft: true, last: "Test runs only" },
-  { id: "bol-old", name: "BOL request emails (old)", desc: "Sends one BOL request email per load. Grouping BOLs replaces it.", agents: "Email and texts", trigger: "New load in Acme", status: "live", last: "11 min ago" },
-  { id: "osd", name: "Damage report follow-up", desc: "Reads the report, calls the site, then tells claims or the customer", agents: "Email and texts, OS&D check calls", trigger: "New email with an OS&D report", status: "live", last: "Couldn't finish, 7:10 AM", href: "/workflows/damage-report", partOf: { name: "Email classification", n: 4, href: "/workflows/email-classification?part=damage" } },
-  { id: "phonecheck", name: "OS&D phone check", desc: "Finds a good phone, then calls or texts the driver or dispatcher until someone answers", agents: "OS&D check calls", trigger: "New OS&D file, checked every 15 minutes", status: "live", last: "9 min ago", href: "/workflows/osd-phone-check" },
-  { id: "late", href: "/workflows/late", name: "Late load updates", desc: "Gets a new ETA from the carrier and emails the customer", agents: "Carrier check calls, Email and texts", trigger: "Weekdays at 9 AM and 2 PM", status: "live", last: "2 hours ago" },
-  { id: "missed", href: "/workflows/missed", name: "Missed call follow-up", desc: "Emails callers who left a voicemail after hours", agents: "Inbound phone line, Email and texts", trigger: "Voicemail left after hours", status: "live", draft: true, last: "7:05 AM today" },
-  { id: "latepickup", href: "/workflows/latepickup", name: "Late pickup alert", desc: "Emails the dispatcher when a pickup is 2 hours late in Acme", agents: "No agent", trigger: "Pickup 2 hours late in Acme", status: "live", last: "Yesterday, 3:40 PM" },
-  { id: "kpi", href: "/workflows/kpi", name: "Weekly KPI email", desc: "Sends last week's numbers to the team leads", agents: "No agent", trigger: "Mondays at 7 AM", status: "off", last: "Never" },
-  { id: "dedup", name: "Duplicate email test", desc: "Tried merging repeat emails before the Operator read them", agents: "Email and texts", trigger: "New email to service@example.test", status: "archived", last: "Aug 28", archivedOn: "Archived Sep 2 by Taylor Morgan" },
-  { id: "holiday", name: "Holiday auto-reply", desc: "Told senders the desk was closed", agents: "No agent", trigger: "Dec 24 to Jan 2", status: "archived", last: "Jan 2", archivedOn: "Archived Jan 3 by Taylor Morgan" },
+  { id: "pickup-confirmations", updated: { when: "Today, 10:42 AM", by: "Moneiva team" }, href: "/workflows/pickup-confirmations", parts: 6, name: "Pickup confirmations", desc: "Sorts pickup emails, then confirms, cancels or changes each pickup in Acme", agents: "Email and texts, Carrier check calls", trigger: "New email to pickups@example.test, and hourly", status: "live", last: "Couldn't finish, 11:00 AM" },
+  { id: "email-classification", updated: { when: "Dec 29", by: "Jordan Lee" }, href: "/workflows/email-classification", parts: 7, name: "Email classification", desc: "Reads each new email, decides what kind it is, and runs the part for that kind", agents: "Email and texts, OS&D check calls", trigger: "New email to service@example.test", status: "live", last: "2 min ago" },
+  { id: "grouping-bols", updated: { when: "Today, 1:12 PM", by: "Priya Shah" }, href: "/workflows/grouping-bols", parts: 5, name: "Grouping BOLs", desc: "One email per carrier for every load that needs a BOL, then follow-ups until each BOL comes back", agents: "Email and texts, Carrier check calls", trigger: "3 schedules: every 15 min, hourly, every 2 hours", status: "off", draft: true, last: "Test runs only" },
+  { id: "bol-old", updated: { when: "Nov 3", by: "Taylor Morgan" }, name: "BOL request emails (old)", desc: "Sends one BOL request email per load. Grouping BOLs replaces it.", agents: "Email and texts", trigger: "New load in Acme", status: "live", last: "11 min ago" },
+  { id: "osd", updated: { when: "Dec 18", by: "Moneiva team" }, name: "Damage report follow-up", desc: "Reads the report, calls the site, then tells claims or the customer", agents: "Email and texts, OS&D check calls", trigger: "New email with an OS&D report", status: "live", last: "Couldn't finish, 7:10 AM", href: "/workflows/damage-report", partOf: { name: "Email classification", n: 4, href: "/workflows/email-classification?part=damage" } },
+  { id: "phonecheck", updated: { when: "Dec 22", by: "Sam Rivera" }, name: "OS&D phone check", desc: "Finds a good phone, then calls or texts the driver or dispatcher until someone answers", agents: "OS&D check calls", trigger: "New OS&D file, checked every 15 minutes", status: "live", last: "9 min ago", href: "/workflows/osd-phone-check" },
+  { id: "late", updated: { when: "Dec 12", by: "Taylor Morgan" }, href: "/workflows/late", name: "Late load updates", desc: "Gets a new ETA from the carrier and emails the customer", agents: "Carrier check calls, Email and texts", trigger: "Weekdays at 9 AM and 2 PM", status: "live", last: "2 hours ago" },
+  { id: "missed", updated: { when: "Yesterday, 4:55 PM", by: "Jordan Lee" }, href: "/workflows/missed", name: "Missed call follow-up", desc: "Emails callers who left a voicemail after hours", agents: "Inbound phone line, Email and texts", trigger: "Voicemail left after hours", status: "live", draft: true, last: "7:05 AM today" },
+  { id: "latepickup", updated: { when: "Nov 20", by: "Priya Shah" }, href: "/workflows/latepickup", name: "Late pickup alert", desc: "Emails the dispatcher when a pickup is 2 hours late in Acme", agents: "No agent", trigger: "Pickup 2 hours late in Acme", status: "live", last: "Yesterday, 3:40 PM" },
+  { id: "kpi", updated: { when: "Oct 7", by: "Taylor Morgan" }, href: "/workflows/kpi", name: "Weekly KPI email", desc: "Sends last week's numbers to the team leads", agents: "No agent", trigger: "Mondays at 7 AM", status: "off", last: "Never" },
+  { id: "dedup", updated: { when: "Sep 2", by: "Taylor Morgan" }, name: "Duplicate email test", desc: "Tried merging repeat emails before the Operator read them", agents: "Email and texts", trigger: "New email to service@example.test", status: "archived", last: "Aug 28", archivedOn: "Archived Sep 2 by Taylor Morgan" },
+  { id: "holiday", updated: { when: "Jan 3", by: "Taylor Morgan" }, name: "Holiday auto-reply", desc: "Told senders the desk was closed", agents: "No agent", trigger: "Dec 24 to Jan 2", status: "archived", last: "Jan 2", archivedOn: "Archived Jan 3 by Taylor Morgan" },
 ]
 
 export const AUTOMATION_FILTERS = [
@@ -178,7 +181,7 @@ export const SIMPLE_FLOWS: Record<string, SimpleFlow> = {
     tail: [{ kind: "Record", title: "Log to Activity", sub: "The call, the ETA and the email" }],
   },
   missed: {
-    published: "Published Oct 1 by Taylor Morgan · Draft changes not live",
+    published: "Published Oct 1 by Taylor Morgan · Unpublished changes",
     steps: [
       { kind: "Starts when", title: "Voicemail left after hours", sub: "On the inbound phone line" },
       { kind: "Agent", title: "Inbound phone line", sub: "Transcribes the voicemail and finds the caller's account" },
