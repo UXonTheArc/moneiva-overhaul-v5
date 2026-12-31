@@ -1,6 +1,6 @@
 "use client"
 
-import { ChevronDown, CircleAlert, CircleDashed, Ellipsis, Layers3, PenLine, Plus, Search, Sparkles, TriangleAlert, Workflow, X } from "lucide-react"
+import { ChevronDown, CircleAlert, CircleDashed, Ellipsis, Layers3, ListOrdered, PenLine, Plus, Search, Share2, Sparkles, TriangleAlert, Workflow, X } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
@@ -358,11 +358,15 @@ function RowChips({ r }: { r: AutomationRow }) {
         </span>
       ) : null}
       {/* Plain text, not another badge: how big the workflow is, counted from its canvas. */}
-      {steps ? <span className="text-[11px] text-muted-foreground tabular-nums">{steps} steps</span> : null}
+      {steps ? (
+        <span className="inline-flex w-fit items-center gap-1 text-xs font-medium text-foreground/80 tabular-nums">
+          <ListOrdered className="size-3.5 text-muted-foreground" /> {steps} steps
+        </span>
+      ) : null}
       {r.common ? (
-        // Quiet grey on purpose: it tells you something, it doesn't need you to act.
-        <span title="Other workflows can start this one" className="inline-flex w-fit cursor-default items-center rounded-md border bg-muted/60 px-1.5 text-[11px] font-medium text-muted-foreground">
-          Common
+        // Soft purple: easy to spot, but lighter than the client's solid purple.
+        <span title="Other workflows can start this one" className="inline-flex w-fit cursor-default items-center gap-1 rounded-md border border-violet-200 bg-violet-50 px-1.5 text-xs font-medium text-violet-800 dark:border-violet-900 dark:bg-violet-950 dark:text-violet-200">
+          <Share2 className="size-3" /> Common
         </span>
       ) : null}
       {r.last === "Just created" ? <ToneBadge tone="blue">Just created</ToneBadge> : null}
