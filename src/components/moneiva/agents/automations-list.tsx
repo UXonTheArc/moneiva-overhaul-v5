@@ -171,13 +171,7 @@ export function AutomationsList() {
                     <span className="text-[15px] font-semibold">{r.name}</span>
                   )}
                   <span className="text-[13px] text-muted-foreground">{r.desc}</span>
-                  <RowChips r={r} />
-                  {(r.draft || r.health) && s !== "archived" ? (
-                    <span className="mt-1 flex flex-wrap gap-1">
-                      {r.health ? <HealthBadge r={r} /> : null}
-                      {r.draft ? <Unpublished r={r} /> : null}
-                    </span>
-                  ) : null}
+                  <RowChips r={r} status={s} />
                 </span>
                 <StatusDot status={s} className={cn("pt-0.5 text-[13px]", s === "archived" && "text-muted-foreground")} />
                 <RowMenu r={r} status={s} onOpen={open} onMove={move} />
@@ -185,14 +179,6 @@ export function AutomationsList() {
               <dl className="mt-auto grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 border-t pt-3 text-[13px]">
                 <dt className="text-muted-foreground">Starts when</dt>
                 <dd>{r.trigger}</dd>
-                {r.parts ? (
-                  <>
-                    <dt className="text-muted-foreground">Parts</dt>
-                    <dd className="flex items-center gap-1.5">
-                      <Layers3 className="size-3.5 text-muted-foreground" /> {r.parts} parts, each with its own start
-                    </dd>
-                  </>
-                ) : null}
                 <dt className="text-muted-foreground">Agents</dt>
                 <dd className={r.agents === "No agent" ? "text-muted-foreground" : undefined}>{r.agents}</dd>
                 <dt className="text-muted-foreground">{s === "archived" ? "Archived" : "Last run"}</dt>
@@ -243,22 +229,15 @@ export function AutomationsList() {
                         <span className="font-medium">{r.name}</span>
                       )}
                       <span className="text-xs text-muted-foreground">{r.desc}</span>
-                      <RowChips r={r} />
+                      <RowChips r={r} status={s} />
                     </div>
                   </TableCell>
                   <TableCell className="max-w-[220px] whitespace-normal text-muted-foreground">
                     {r.trigger}
-                    {r.parts ? (
-                      <span className="mt-0.5 flex items-center gap-1 text-xs text-foreground/80">
-                        <Layers3 className="size-3 text-muted-foreground" /> {r.parts} parts
-                      </span>
-                    ) : null}
                   </TableCell>
                   <TableCell>
                     <span className="flex flex-wrap items-center gap-1.5">
                       <StatusDot status={s} className={s === "archived" ? "text-muted-foreground" : undefined} />
-                      {r.health && s !== "archived" ? <HealthBadge r={r} /> : null}
-                      {r.draft && s !== "archived" ? <Unpublished r={r} /> : null}
                     </span>
                   </TableCell>
                   <TableCell className={`text-[13px] whitespace-normal ${r.agents === "No agent" ? "text-muted-foreground" : ""}`}>{r.agents}</TableCell>
@@ -297,7 +276,7 @@ export function AutomationsList() {
 /** Saved edits that aren't live yet. The published version keeps running until someone publishes. */
 function Unpublished({ r }: { r: AutomationRow }) {
   return (
-    <ToneBadge tone="amber" className="gap-1" >
+    <ToneBadge tone="amber" className="gap-1 rounded-full">
       <span title={`${r.updated.by} saved changes ${r.updated.when.toLowerCase().startsWith("today") || r.updated.when.toLowerCase().startsWith("yesterday") ? r.updated.when.toLowerCase() : `on ${r.updated.when}`}. The published version keeps running until someone publishes.`} className="inline-flex items-center gap-1">
         <PenLine className="size-3" /> Unpublished changes
       </span>
@@ -316,7 +295,7 @@ function HealthBadge({ r }: { r: AutomationRow }) {
   if (!r.health) return null
   const { tone, icon: Icon, label } = HEALTH_LOOK[r.health.level]
   return (
-    <ToneBadge tone={tone} className="gap-1">
+    <ToneBadge tone={tone} className="gap-1 rounded-full">
       <span title={r.health.why} className="inline-flex items-center gap-1">
         <Icon className="size-3" /> {label}
         {r.health.count ? ` (${r.health.count})` : null}
@@ -363,29 +342,44 @@ function HealthFilter({ picked, onChange, count }: { picked: Health[]; onChange:
   )
 }
 
-function RowChips({ r }: { r: AutomationRow }) {
+const PILL = "inline-flex h-5 w-fit items-center gap-1 whitespace-nowrap rounded-full border px-2 text-xs font-medium"
+
+/** Row 1: how the workflow is built (its parts, or the workflow it's a part of). Row 2: everything else. */
+function RowChips({ r, status }: { r: AutomationRow; status: AgentStatus }) {
   const steps = stepsFor(r)
+  const live = status !== "archived"
   return (
-    <span className="mt-0.5 flex flex-wrap items-center gap-1">
-      {/* Plain text, not another badge: how big the workflow is, counted from its canvas. */}
-      {steps ? (
-        // The client's pill: white, thin grey border, round ends, lightning icon.
-        <span className="inline-flex h-5 w-fit items-center gap-1 rounded-full border bg-background px-2 text-xs text-foreground tabular-nums">
-          <Zap className="size-3 text-muted-foreground" /> {steps} steps
+    <span className="mt-1 flex flex-col gap-1">
+      {r.parts || r.partOf ? (
+        <span className="flex flex-wrap items-center gap-1">
+          {r.parts ? (
+            <span className={cn(PILL, "border-blue-200 bg-blue-50 text-blue-800 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-200")}>
+              <Layers3 className="size-3" /> {r.parts} parts
+            </span>
+          ) : null}
+          {r.partOf ? (
+            <Link href={r.partOf.href} className={cn(PILL, "border-transparent bg-muted text-muted-foreground hover:underline")}>
+              Also part {r.partOf.n} of {r.partOf.name}
+            </Link>
+          ) : null}
         </span>
       ) : null}
-      {r.common ? (
-        // Soft purple: easy to spot, but lighter than the client's solid purple.
-        <span title="Other workflows can start this one" className="inline-flex w-fit cursor-default items-center gap-1 rounded-md border border-violet-200 bg-violet-50 px-1.5 text-xs font-medium text-violet-800 dark:border-violet-900 dark:bg-violet-950 dark:text-violet-200">
-          <Share2 className="size-3" /> Common
-        </span>
-      ) : null}
-      {r.last === "Just created" ? <ToneBadge tone="blue">Just created</ToneBadge> : null}
-      {r.partOf ? (
-        <Link href={r.partOf.href} className="inline-flex w-fit items-center gap-1 rounded-md bg-muted px-1.5 text-[11px] font-medium text-muted-foreground hover:underline">
-          Also part {r.partOf.n} of {r.partOf.name}
-        </Link>
-      ) : null}
+      <span className="flex flex-wrap items-center gap-1">
+        {steps ? (
+          // The client's pill: white, thin grey border, round ends, lightning icon.
+          <span className={cn(PILL, "bg-background font-normal text-foreground tabular-nums")}>
+            <Zap className="size-3 text-muted-foreground" /> {steps} steps
+          </span>
+        ) : null}
+        {r.common ? (
+          <span title="Other workflows can start this one" className={cn(PILL, "cursor-default border-violet-200 bg-violet-50 text-violet-800 dark:border-violet-900 dark:bg-violet-950 dark:text-violet-200")}>
+            <Share2 className="size-3" /> Common
+          </span>
+        ) : null}
+        {live && r.health ? <HealthBadge r={r} /> : null}
+        {live && r.draft ? <Unpublished r={r} /> : null}
+        {r.last === "Just created" ? <ToneBadge tone="blue" className="rounded-full">Just created</ToneBadge> : null}
+      </span>
     </span>
   )
 }
