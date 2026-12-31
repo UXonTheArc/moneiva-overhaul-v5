@@ -279,7 +279,7 @@ export function AutomationsList() {
 /** Saved edits that aren't live yet. The published version keeps running until someone publishes. */
 function Unpublished({ r }: { r: AutomationRow }) {
   return (
-    <ToneBadge tone="amber" className="gap-1 rounded-full">
+    <ToneBadge tone="amber" className="gap-1 rounded-full text-[11px]">
       <span title={`${r.updated.by} saved changes ${r.updated.when.toLowerCase().startsWith("today") || r.updated.when.toLowerCase().startsWith("yesterday") ? r.updated.when.toLowerCase() : `on ${r.updated.when}`}. The published version keeps running until someone publishes.`} className="inline-flex items-center gap-1">
         <PenLine className="size-3" /> Unpublished changes
       </span>
@@ -298,7 +298,7 @@ function HealthBadge({ r }: { r: AutomationRow }) {
   if (!r.health) return null
   const { tone, icon: Icon, label } = HEALTH_LOOK[r.health.level]
   return (
-    <ToneBadge tone={tone} className="gap-1 rounded-full">
+    <ToneBadge tone={tone} className="gap-1 rounded-full text-[11px]">
       <span title={r.health.why} className="inline-flex items-center gap-1">
         <Icon className="size-3" /> {label}
         {r.health.count ? ` (${r.health.count})` : null}
@@ -345,7 +345,7 @@ function HealthFilter({ picked, onChange, count }: { picked: Health[]; onChange:
   )
 }
 
-const PILL = "inline-flex h-5 w-fit items-center gap-1 whitespace-nowrap rounded-full border px-2 text-xs font-medium"
+const PILL = "inline-flex h-5 w-fit items-center gap-1 whitespace-nowrap rounded-full border px-2 text-[11px] font-medium"
 
 /** Row 1: how the workflow is built (its parts, or the workflow it's a part of). Row 2: everything else. */
 function RowChips({ r, status }: { r: AutomationRow; status: AgentStatus }) {
@@ -381,7 +381,7 @@ function RowChips({ r, status }: { r: AutomationRow; status: AgentStatus }) {
         ) : null}
         {live && r.health ? <HealthBadge r={r} /> : null}
         {live && r.draft ? <Unpublished r={r} /> : null}
-        {r.last === "Just created" ? <ToneBadge tone="blue" className="rounded-full">Just created</ToneBadge> : null}
+        {r.last === "Just created" ? <ToneBadge tone="blue" className="rounded-full text-[11px]">Just created</ToneBadge> : null}
       </span>
     </span>
   )
