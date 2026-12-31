@@ -15,12 +15,14 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuSeparator, DropdownMenuT
 import type { AgentKind } from "@/lib/moneiva/agents-data"
 import { KIND_LABEL, MANY_AGENTS, type ListAgent } from "@/lib/moneiva/agents-many-data"
 
+import { LayoutToggle, useLayout } from "@/components/moneiva/view-toggle"
+
 import { KindIcon } from "./kind-icon"
 import { MenuItem } from "./menus"
 
 /**
- * Task agents for a large account. Past about 9 agents the card grid gets hard to scan, so the page
- * becomes a compact list: search, status and kind filters, agents that need you pinned on top,
+ * Task agents, as cards or a compact list (Jake, Dec 31: a toggle replaces the old "mockup sample" switch).
+ * Both views share search, status and kind filters (Needs you is one of them),
  * and copies folded under the agent they were copied from.
  */
 
@@ -40,6 +42,7 @@ export function AgentsTable({ extra = [] }: { extra?: ListAgent[] }) {
   const [status, setStatus] = useState<StatusFilter>("all")
   const [kind, setKind] = useState<AgentKind | "all">("all")
   const [open, setOpen] = useState<Record<string, boolean>>({})
+  const [layout, setLayout] = useLayout("agents")
 
   const ALL = [...extra, ...MANY_AGENTS]
   const term = q.trim().toLowerCase()
@@ -50,9 +53,8 @@ export function AgentsTable({ extra = [] }: { extra?: ListAgent[] }) {
 
   const originals = ALL.filter((a) => !a.base)
   const copiesOf = (id: string) => ALL.filter((a) => a.base === id)
-  const attention = ALL.filter(needsYou)
 
-  // A group shows when the original or any copy matches. While filtering, groups open so matches are visible.
+  // A group shows when the original or any copy matches. While filtering, only the matching agents show.
   const groups = originals
     .map((o) => ({ o, copies: copiesOf(o.id), hit: [o, ...copiesOf(o.id)].filter(matches) }))
     .filter((g) => g.hit.length)
@@ -60,40 +62,6 @@ export function AgentsTable({ extra = [] }: { extra?: ListAgent[] }) {
 
   return (
     <div className="flex flex-col gap-5">
-      {!filtering && attention.length ? (
-        <section className="flex flex-col gap-2.5">
-          <h2 className="text-sm font-medium">Needs you · {attention.length}</h2>
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
-            {attention.map((a) => (
-              <Link
-                key={a.id}
-                href={a.href}
-                className={cn(
-                  "flex items-start gap-3 rounded-xl border px-4 py-3 transition-colors",
-                  a.status === "error"
-                    ? "border-red-200 bg-red-50 hover:bg-red-100/70 dark:border-red-900 dark:bg-red-950"
-                    : "border-amber-200 bg-amber-50 hover:bg-amber-100/70 dark:border-amber-900 dark:bg-amber-950"
-                )}
-              >
-                <KindIcon kind={a.kind} size="sm" />
-                <span className="flex min-w-0 flex-col gap-0.5">
-                  <span className="truncate text-sm font-medium">{a.name}</span>
-                  <span className={cn("text-[13px]", a.status === "error" ? "text-red-800 dark:text-red-200" : "text-amber-900 dark:text-amber-200")}>
-                    {a.status === "error" ? (
-                      <span className="inline-flex items-start gap-1">
-                        <CircleAlert className="mt-0.5 size-3.5 flex-none" /> {a.error}
-                      </span>
-                    ) : (
-                      a.needs
-                    )}
-                  </span>
-                </span>
-              </Link>
-            ))}
-          </div>
-        </section>
-      ) : null}
-
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-0 flex-[1_1_240px] sm:max-w-80">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -136,8 +104,32 @@ export function AgentsTable({ extra = [] }: { extra?: ListAgent[] }) {
             )
           })}
         </div>
+        <LayoutToggle value={layout} onChange={setLayout} className="ml-auto" />
       </div>
 
+      {layout === "cards" ? (
+        groups.length ? (
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {groups.map(({ o, copies, hit }) =>
+              // Filtered: only the agents that match, so the cards always add up to the count on the chip.
+              filtering
+                ? hit.map((a) => <Tile key={a.id} a={a} copyOf={a.base ? o.name : undefined} />)
+                : [
+                    <Tile
+                      key={o.id}
+                      a={o}
+                      copies={copies.length}
+                      expanded={!!open[o.id]}
+                      onToggle={copies.length ? () => setOpen((s) => ({ ...s, [o.id]: !s[o.id] })) : undefined}
+                    />,
+                    ...(open[o.id] ? copies.map((c) => <Tile key={c.id} a={c} copyOf={o.name} />) : []),
+                  ]
+            )}
+          </div>
+        ) : (
+          <NoMatch onClear={() => (setQ(""), setStatus("all"), setKind("all"))} />
+        )
+      ) : (
       <Card className="gap-0 overflow-hidden p-0">
         <div className="hidden grid-cols-[minmax(0,1fr)_160px_130px_110px_minmax(0,220px)_40px] items-center gap-4 border-b bg-muted/40 px-4 py-2 text-xs font-medium text-muted-foreground md:grid">
           <span>Agent</span>
@@ -150,16 +142,22 @@ export function AgentsTable({ extra = [] }: { extra?: ListAgent[] }) {
         {groups.length ? (
           <ul className="divide-y">
             {groups.map(({ o, copies, hit }) => {
-              const expanded = filtering || !!open[o.id]
-              const kids = filtering ? hit.filter((a) => a.base) : copies
+              // Filtered: one flat row per matching agent, so the rows add up to the count on the chip.
+              if (filtering)
+                return hit.map((a) => (
+                  <li key={a.id}>
+                    <Row a={a} />
+                  </li>
+                ))
+              const expanded = !!open[o.id]
+              const kids = copies
               return (
                 <li key={o.id}>
                   <Row
                     a={o}
-                    dim={filtering && !matches(o)}
                     copies={copies.length}
                     expanded={expanded}
-                    onToggle={copies.length && !filtering ? () => setOpen((s) => ({ ...s, [o.id]: !s[o.id] })) : undefined}
+                    onToggle={copies.length ? () => setOpen((s) => ({ ...s, [o.id]: !s[o.id] })) : undefined}
                   />
                   {expanded && kids.length ? (
                     <ul className="divide-y border-t bg-muted/20">
@@ -175,22 +173,10 @@ export function AgentsTable({ extra = [] }: { extra?: ListAgent[] }) {
             })}
           </ul>
         ) : (
-          <div className="flex flex-col items-center gap-2 px-6 py-12 text-center text-sm text-muted-foreground">
-            No agents match.
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                setQ("")
-                setStatus("all")
-                setKind("all")
-              }}
-            >
-              Clear filters
-            </Button>
-          </div>
+          <NoMatch onClear={() => (setQ(""), setStatus("all"), setKind("all"))} />
         )}
       </Card>
+      )}
       <span className="text-[13px] text-muted-foreground">
         {filtering ? `${shown} of ${ALL.length} agents` : `${ALL.length} agents · ${originals.length} originals and ${ALL.length - originals.length} copies for customers and desks`}
       </span>
@@ -213,7 +199,6 @@ function Row({
   expanded?: boolean
   onToggle?: () => void
 }) {
-  const router = useRouter()
   return (
     <div
       className={cn(
@@ -265,21 +250,121 @@ function Row({
       <span className="hidden truncate text-[13px] md:block">
         {a.needs ? <span className="font-medium text-amber-800 dark:text-amber-300">{a.needs}</span> : <span className="text-muted-foreground">{a.runs}</span>}
       </span>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon-sm" aria-label={`More actions for ${a.name}`} className="data-[state=open]:bg-accent">
-            <Ellipsis />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-[230px]">
-          <MenuItem label="Open" onSelect={() => router.push(a.href)} />
-          <MenuItem label="Test agent" sub="Try it without sending anything" onSelect={() => router.push(`${a.href}?test=1`)} />
-          <MenuItem label="Duplicate" sub="For another customer or desk" />
-          <MenuItem label={a.status === "off" ? "Turn on" : "Turn off"} />
-          <DropdownMenuSeparator />
-          <MenuItem label="Delete" sub="Its history stays in Activity" danger />
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <AgentMenu a={a} />
     </div>
+  )
+}
+
+function AgentMenu({ a, className }: { a: ListAgent; className?: string }) {
+  const router = useRouter()
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="icon-sm" aria-label={`More actions for ${a.name}`} className={cn("data-[state=open]:bg-accent", className)}>
+          <Ellipsis />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-[230px]">
+        <MenuItem label="Open" onSelect={() => router.push(a.href)} />
+        <MenuItem label="Test agent" sub="Try it without sending anything" onSelect={() => router.push(`${a.href}?test=1`)} />
+        <MenuItem label="Duplicate" sub="For another customer or desk" />
+        <MenuItem label={a.status === "off" ? "Turn on" : "Turn off"} />
+        <DropdownMenuSeparator />
+        <MenuItem label="Delete" sub="Its history stays in Activity" danger />
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
+function NoMatch({ onClear }: { onClear: () => void }) {
+  return (
+    <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed px-6 py-12 text-center text-sm text-muted-foreground">
+      No agents match.
+      <Button variant="outline" size="sm" onClick={onClear}>
+        Clear filters
+      </Button>
+    </div>
+  )
+}
+
+/** Card view: one card per agent. Copies fold under their original's card and open right after it. */
+function Tile({
+  a,
+  dim,
+  copies = 0,
+  expanded,
+  onToggle,
+  copyOf,
+}: {
+  a: ListAgent
+  dim?: boolean
+  copies?: number
+  expanded?: boolean
+  onToggle?: () => void
+  /** Set on a copy: the original's name. */
+  copyOf?: string
+}) {
+  return (
+    <Card
+      className={cn(
+        "gap-3 p-[18px]",
+        dim && "opacity-60",
+        copyOf && "border-dashed bg-muted/30 shadow-none animate-in fade-in slide-in-from-top-1 duration-300",
+        a.fresh && "border-blue-300 ring-[3px] ring-blue-100 animate-in fade-in slide-in-from-top-2 duration-500 dark:border-blue-800 dark:ring-blue-950"
+      )}
+    >
+      <div className="flex items-start gap-3">
+        <KindIcon kind={a.kind} />
+        <span className="flex min-w-0 flex-1 flex-col leading-snug">
+          {copyOf ? (
+            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
+              <Copy className="size-3" /> Copy of {copyOf}
+            </span>
+          ) : null}
+          <span className="flex flex-wrap items-center gap-2">
+            <Link href={a.href} className="text-[15px] font-semibold hover:underline">
+              {a.name}
+            </Link>
+            {a.fresh ? (
+              <span className="rounded-full bg-blue-100 px-2 py-0.5 text-[11px] font-medium text-blue-800 dark:bg-blue-900 dark:text-blue-200">Just created</span>
+            ) : null}
+          </span>
+          <span className="truncate text-[13px] text-muted-foreground">{a.channel}</span>
+        </span>
+        <StatusDot status={a.status} className="pt-0.5 text-[13px]" />
+        <AgentMenu a={a} className="-mt-1" />
+      </div>
+      <p className="text-sm text-zinc-700 dark:text-zinc-300">
+        <span className="text-muted-foreground">Team</span> {a.team} <span className="text-muted-foreground">· Runs</span> {a.runs.charAt(0).toLowerCase() + a.runs.slice(1)}
+      </p>
+      {a.status === "error" && a.error ? (
+        <div className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-[13px] text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-200">
+          <CircleAlert className="mt-px size-4 flex-none" />
+          <span>{a.error}</span>
+        </div>
+      ) : null}
+      <div className="mt-auto flex items-center justify-between gap-2 border-t pt-2.5 text-[13px]">
+        <span>
+          <span className="font-semibold tabular-nums">{a.today}</span>
+          <span className="text-muted-foreground"> {a.todayLabel} today</span>
+        </span>
+        {a.needs ? (
+          <Link href="/inbox" className="font-medium text-amber-800 hover:underline dark:text-amber-300">
+            {a.needs}
+          </Link>
+        ) : copies ? (
+          <button
+            type="button"
+            onClick={onToggle}
+            disabled={!onToggle}
+            aria-expanded={expanded}
+            className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[12px] font-medium text-muted-foreground hover:text-foreground disabled:opacity-70"
+          >
+            <Copy className="size-3" /> {expanded ? "Hide" : "Show"} {copies} {copies === 1 ? "copy" : "copies"}
+            <ChevronRight className={cn("size-3.5 transition-transform", expanded && "rotate-90")} />
+          </button>
+        ) : null}
+      </div>
+    </Card>
   )
 }

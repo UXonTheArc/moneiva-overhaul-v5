@@ -28,6 +28,8 @@ import { NewWorkflowDialog, type Made } from "./new-workflow"
 import { SUGGESTION } from "@/lib/moneiva/workflow-parts-data"
 import { CAN, useRole } from "@/lib/moneiva/roles"
 import { EditOnly } from "@/components/moneiva/role-switch"
+import { LayoutToggle, useLayout } from "@/components/moneiva/view-toggle"
+import { cn } from "@/lib/utils"
 
 const COUNT_CLASS = "ml-1 rounded-md bg-muted px-1.5 text-xs leading-[18px] text-muted-foreground"
 
@@ -41,7 +43,9 @@ export function AutomationsList() {
   const [dialog, setDialog] = useState<null | "new" | "group">(null)
   const [made, setMade] = useState<Made[]>([])
   const [hideTip, setHideTip] = useState(false)
-  const canCombine = CAN[useRole()].combine
+  // Admins and the Moneiva team see the suggestion; Viewers can't make changes, so they don't.
+  const canJoin = CAN[useRole()].edit
+  const [layout, setLayout] = useLayout("workflows")
   const joined = made.some((m) => SUGGESTION.ids.every((id) => m.ids.includes(id)))
   // Workflows joined into a new one become its parts, so they leave the list.
   const madeRows: AutomationRow[] = made.map((m) => ({
@@ -79,15 +83,15 @@ export function AutomationsList() {
         title="Workflows"
         description="Workflows move work along when something happens or on a schedule. They can hand work between agents, use one agent, or run with no agent at all."
         actions={
-<EditOnly>
-          <Button onClick={() => setDialog("new")}>
-            <Plus /> New workflow
-          </Button>
-</EditOnly>
+          <EditOnly>
+            <Button onClick={() => setDialog("new")}>
+              <Plus /> New workflow
+            </Button>
+          </EditOnly>
         }
       />
 
-      {canCombine && !hideTip && !joined ? (
+      {canJoin && !hideTip && !joined ? (
         // Moneiva noticed two workflows that already hand work to each other.
         <div className="flex flex-wrap items-center gap-3 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-100">
           <Sparkles className="size-4 flex-none" />
@@ -110,7 +114,7 @@ export function AutomationsList() {
         onMade={(m) => setMade((x) => [...x, m])}
       />
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="relative max-w-[360px] flex-[1_1_260px]">
+        <div className="relative mr-auto max-w-[360px] flex-[1_1_260px]">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={search}
@@ -130,18 +134,23 @@ export function AutomationsList() {
             ))}
           </TabsList>
         </Tabs>
+        <LayoutToggle value={layout} onChange={setLayout} className="hidden md:inline-flex" />
       </div>
 
       {filter === "archived" ? (
         <p className="-mt-2 text-[13px] text-muted-foreground">Archived workflows never run. Restore one to edit it or turn it back on.</p>
       ) : null}
 
-      <div className="flex flex-col gap-3 md:hidden">
+      {/* Cards: always on phones; on wider screens when Cards is picked. Same look as the Task agents cards. */}
+      <div className={cn("grid grid-cols-1 gap-4", layout === "cards" ? "md:grid-cols-2 xl:grid-cols-3" : "md:hidden")}>
         {rows.map((r) => {
           const s = statusOf(r)
           return (
-            <Card key={r.id} className="gap-3 p-4">
+            <Card key={r.id} className={cn("gap-3 p-[18px]", s === "archived" && "bg-muted/30 shadow-none")}>
               <div className="flex items-start gap-3">
+                <span className="grid size-9 flex-none place-items-center rounded-lg bg-muted text-muted-foreground">
+                  <Workflow className="size-4" />
+                </span>
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5 leading-snug">
                   {r.href ? (
                     <Link href={r.href} className="text-[15px] font-semibold hover:underline">
@@ -152,14 +161,16 @@ export function AutomationsList() {
                   )}
                   <span className="text-[13px] text-muted-foreground">{r.desc}</span>
                   <RowChips r={r} />
+                  {r.draft && s !== "archived" ? (
+                    <span className="mt-0.5">
+                      <ToneBadge tone="blue">Draft changes</ToneBadge>
+                    </span>
+                  ) : null}
                 </span>
+                <StatusDot status={s} className={cn("pt-0.5 text-[13px]", s === "archived" && "text-muted-foreground")} />
                 <RowMenu r={r} status={s} onOpen={open} onMove={move} />
               </div>
-              <span className="flex flex-wrap items-center gap-1.5 text-[13px]">
-                <StatusDot status={s} className={s === "archived" ? "text-muted-foreground" : undefined} />
-                {r.draft && s !== "archived" ? <ToneBadge tone="blue">Draft changes</ToneBadge> : null}
-              </span>
-              <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 border-t pt-3 text-[13px]">
+              <dl className="mt-auto grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 border-t pt-3 text-[13px]">
                 <dt className="text-muted-foreground">Starts when</dt>
                 <dd>{r.trigger}</dd>
                 <dt className="text-muted-foreground">Agents</dt>
@@ -167,13 +178,18 @@ export function AutomationsList() {
                 <dt className="text-muted-foreground">{s === "archived" ? "Archived" : "Last run"}</dt>
                 <dd>{s === "archived" ? (r.archivedOn ?? "Archived today") : r.last}</dd>
               </dl>
+              {s !== "archived" ? (
+                <Button variant="outline" size="sm" className="self-start" onClick={() => open(r)}>
+                  <Workflow /> View canvas
+                </Button>
+              ) : null}
             </Card>
           )
         })}
-        {rows.length === 0 ? <p className="py-8 text-center text-muted-foreground">No workflows match.</p> : null}
+        {rows.length === 0 ? <p className="col-span-full py-8 text-center text-muted-foreground">No workflows match.</p> : null}
       </div>
 
-      <Card className="hidden gap-0 py-0 [contain:inline-size] md:flex">
+      <Card className={cn("hidden gap-0 py-0 [contain:inline-size]", layout === "list" && "md:flex")}>
         <Table>
           <TableHeader>
             <TableRow>
