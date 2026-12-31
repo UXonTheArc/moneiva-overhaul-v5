@@ -54,7 +54,7 @@ export function AgentsTable({ extra = [] }: { extra?: ListAgent[] }) {
   const originals = ALL.filter((a) => !a.base)
   const copiesOf = (id: string) => ALL.filter((a) => a.base === id)
 
-  // A group shows when the original or any copy matches. While filtering, groups open so matches are visible.
+  // A group shows when the original or any copy matches. While filtering, only the matching agents show.
   const groups = originals
     .map((o) => ({ o, copies: copiesOf(o.id), hit: [o, ...copiesOf(o.id)].filter(matches) }))
     .filter((g) => g.hit.length)
@@ -110,21 +110,21 @@ export function AgentsTable({ extra = [] }: { extra?: ListAgent[] }) {
       {layout === "cards" ? (
         groups.length ? (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {groups.map(({ o, copies, hit }) => {
-              const expanded = filtering || !!open[o.id]
-              const kids = filtering ? hit.filter((a) => a.base) : copies
-              return [
-                <Tile
-                  key={o.id}
-                  a={o}
-                  dim={filtering && !matches(o)}
-                  copies={copies.length}
-                  expanded={expanded}
-                  onToggle={copies.length && !filtering ? () => setOpen((s) => ({ ...s, [o.id]: !s[o.id] })) : undefined}
-                />,
-                ...(expanded ? kids.map((c) => <Tile key={c.id} a={c} copyOf={o.name} />) : []),
-              ]
-            })}
+            {groups.map(({ o, copies, hit }) =>
+              // Filtered: only the agents that match, so the cards always add up to the count on the chip.
+              filtering
+                ? hit.map((a) => <Tile key={a.id} a={a} copyOf={a.base ? o.name : undefined} />)
+                : [
+                    <Tile
+                      key={o.id}
+                      a={o}
+                      copies={copies.length}
+                      expanded={!!open[o.id]}
+                      onToggle={copies.length ? () => setOpen((s) => ({ ...s, [o.id]: !s[o.id] })) : undefined}
+                    />,
+                    ...(open[o.id] ? copies.map((c) => <Tile key={c.id} a={c} copyOf={o.name} />) : []),
+                  ]
+            )}
           </div>
         ) : (
           <NoMatch onClear={() => (setQ(""), setStatus("all"), setKind("all"))} />
@@ -142,16 +142,22 @@ export function AgentsTable({ extra = [] }: { extra?: ListAgent[] }) {
         {groups.length ? (
           <ul className="divide-y">
             {groups.map(({ o, copies, hit }) => {
-              const expanded = filtering || !!open[o.id]
-              const kids = filtering ? hit.filter((a) => a.base) : copies
+              // Filtered: one flat row per matching agent, so the rows add up to the count on the chip.
+              if (filtering)
+                return hit.map((a) => (
+                  <li key={a.id}>
+                    <Row a={a} />
+                  </li>
+                ))
+              const expanded = !!open[o.id]
+              const kids = copies
               return (
                 <li key={o.id}>
                   <Row
                     a={o}
-                    dim={filtering && !matches(o)}
                     copies={copies.length}
                     expanded={expanded}
-                    onToggle={copies.length && !filtering ? () => setOpen((s) => ({ ...s, [o.id]: !s[o.id] })) : undefined}
+                    onToggle={copies.length ? () => setOpen((s) => ({ ...s, [o.id]: !s[o.id] })) : undefined}
                   />
                   {expanded && kids.length ? (
                     <ul className="divide-y border-t bg-muted/20">
