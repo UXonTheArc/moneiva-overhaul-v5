@@ -11,6 +11,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { StepIcon } from "./step-logo"
 import { STEP_COLOR } from "@/lib/moneiva/agents-extra-data"
 import { cn } from "@/lib/utils"
 
@@ -46,23 +47,23 @@ export type StepCardProps = {
   className?: string
 }
 
-/** One step on a canvas: numbered chip, kind, title, one line of detail. Clickable when onClick is set. */
-export function StepCard({ n, kind, title, sub, color, link, href, selected, isNew, changed, onClick, className }: StepCardProps) {
+/** One step on a canvas: app logo or kind icon, kind, title, one line of detail, and its number in gray. Clickable when onClick is set. */
+export function StepCard({ n, kind, title, sub, link, href, selected, isNew, changed, onClick, className }: StepCardProps) {
   const body = (
     <>
       <span className="flex items-center gap-2">
-        <span
-          className="inline-grid size-[22px] shrink-0 place-items-center rounded-full text-[11px] font-semibold text-white"
-          style={{ background: color ?? STEP_COLOR[kind] ?? "#52525b" }}
-        >
-          {n}
-        </span>
+        {/* App logo (or a kind icon), as in today's app. The step number stays, small and gray, on the right. */}
+        <StepIcon kind={kind} text={`${title} ${sub}`} />
         <span className="text-xs font-medium text-muted-foreground">{kind}</span>
         {isNew ? (
           <span className="ml-auto text-xs text-blue-700 dark:text-blue-300">New in draft</span>
         ) : changed ? (
           <span className="ml-auto text-xs text-blue-700 dark:text-blue-300">Changed in draft</span>
-        ) : null}
+        ) : (
+          <span className="ml-auto text-[11px] text-muted-foreground/70 tabular-nums" aria-label={`Step ${n}`}>
+            {n}
+          </span>
+        )}
       </span>
       <span className="font-medium">{title}</span>
       <span className="text-xs leading-snug text-muted-foreground">{sub}</span>

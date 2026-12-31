@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { FLOW_KIND_COLOR, type FlowBranch, type FlowItem, type FlowSplit, type FlowStep } from "@/lib/moneiva/phone-check-data"
+import { StepIcon } from "./step-logo"
 
 type Edge = { from: string; to: string; join?: boolean }
 
@@ -343,14 +344,15 @@ function Node({ step, n, selected, onSelect }: { step: FlowStep; n: number; sele
       )}
     >
       <span className="flex items-center gap-2">
-        <span
-          className="inline-grid size-[20px] shrink-0 place-items-center rounded-full text-[10px] font-semibold text-white"
-          style={{ background: FLOW_KIND_COLOR[step.kind] }}
-        >
-          {n}
-        </span>
+        <StepIcon kind={step.kind} text={`${step.title} ${step.sub}`} className="size-6" />
         <span className="text-[11px] font-medium text-muted-foreground">{step.kind}</span>
-        {step.end ? <span className="ml-auto text-[11px] text-green-700 dark:text-green-400">Ends</span> : null}
+        {step.end ? (
+          <span className="ml-auto text-[11px] text-green-700 dark:text-green-400">Ends</span>
+        ) : (
+          <span className="ml-auto text-[10.5px] text-muted-foreground/70 tabular-nums" aria-label={`Step ${n}`}>
+            {n}
+          </span>
+        )}
       </span>
       <span className="leading-snug font-medium">{step.title}</span>
       <span className="text-xs leading-snug text-muted-foreground">{step.sub}</span>
