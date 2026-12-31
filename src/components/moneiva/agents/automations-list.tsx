@@ -171,10 +171,13 @@ export function AutomationsList() {
                     <span className="text-[15px] font-semibold">{r.name}</span>
                   )}
                   <span className="text-[13px] text-muted-foreground">{r.desc}</span>
-                  <RowChips r={r} status={s} />
                 </span>
                 <StatusDot status={s} className={cn("pt-0.5 text-[13px]", s === "archived" && "text-muted-foreground")} />
                 <RowMenu r={r} status={s} onOpen={open} onMove={move} />
+              </div>
+              {/* Pills span the full card width, lined up with the title (icon 36px + 12px gap). */}
+              <div className="-mt-2 pl-12">
+                <RowChips r={r} status={s} />
               </div>
               <dl className="mt-auto grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 border-t pt-3 text-[13px]">
                 <dt className="text-muted-foreground">Starts when</dt>
