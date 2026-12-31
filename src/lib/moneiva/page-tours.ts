@@ -42,7 +42,8 @@ const TOURS: Record<string, TourStep[]> = {
     { title: "You decide", body: "Send it, edit it first, or don't send. Every choice teaches the Operator.", before: [pageTab("Suggested reply")], target: { text: "Send reply", tag: "button", parents: 1 } },
   ],
   "/activity": [
-    { title: "Everything your agents did", body: "Every email, call and workflow run, newest first.", target: { sel: "main table", up: CARD } },
+    { title: "Everything your agents did", body: "Every email, call and workflow run, newest first.", target: { text: "Grouping BOLs", up: CARD } },
+    { title: "Cards or a list", body: "Switch between cards and a table. Your choice is remembered.", target: { sel: 'main [aria-label="Show as"]' } },
     { title: "Narrow it down", body: "Filter by agent, channel, status or situation. Active filters turn solid blue.", target: { text: "Agent", tag: "button", parents: 1 } },
     { title: "Open any row", body: "A row opens the whole story. Let's open this one.", target: { sel: "main tbody tr" } },
     { title: "The whole story", body: "A sheet slides in from the right with everything about this one piece of work.", before: [{ click: { sel: "main tbody tr" } }], target: SHEET },
@@ -75,10 +76,12 @@ const TOURS: Record<string, TourStep[]> = {
   ],
   "/agents": [
     { title: "Task agents", body: "Agents that follow a script: calls, texts, file updates. Workflows tell them when to run.", target: { text: "Carrier check calls", up: CARD, parents: 1 } },
+    { title: "Cards or a list", body: "Cards show more about each agent. The list fits many agents on one screen. Your choice is remembered.", target: { sel: 'main [aria-label="Show as"]' } },
     { title: "Make a new one", body: "Create agent walks you through it in five short steps.", target: { text: "Create agent", tag: "button" } },
   ],
   "/workflows": [
-    { title: "Every workflow", body: "What starts each one, which agents it uses, and how its last run went.", target: { sel: "main table", up: CARD } },
+    { title: "Every workflow", body: "What starts each one, which agents it uses, and how its last run went.", target: { text: "Grouping BOLs", up: CARD } },
+    { title: "Cards or a list", body: "Switch between cards and a table. Your choice is remembered.", target: { sel: 'main [aria-label="Show as"]' } },
     { title: "Bigger jobs have parts", body: "A workflow can have parts, each with its own schedule. Grouping BOLs has 5.", target: { text: "5 parts" } },
     { title: "Moneiva noticed something", body: "When two workflows hand work to each other, you can join them into one.", target: { text: "2 workflows work together", parents: 2 } },
     { title: "Start a new one", body: "From scratch, from a template, or by combining workflows you have.", target: { text: "New workflow", tag: "button" } },
