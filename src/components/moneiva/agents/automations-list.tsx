@@ -1,6 +1,6 @@
 "use client"
 
-import { Ellipsis, Layers3, PenLine, Plus, Search, Sparkles, Workflow } from "lucide-react"
+import { ChevronDown, CircleAlert, CircleDashed, Ellipsis, Layers3, PenLine, Plus, Search, Sparkles, TriangleAlert, Workflow, X } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
@@ -12,14 +12,16 @@ import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
+  DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { AUTOMATIONS, AUTOMATION_FILTERS, type AutomationFilter, type AutomationRow } from "@/lib/moneiva/automations-data"
+import { AUTOMATIONS, AUTOMATION_FILTERS, HEALTH, type AutomationFilter, type AutomationRow, type Health } from "@/lib/moneiva/automations-data"
 import type { AgentStatus } from "@/lib/moneiva/data"
 
 import { MenuItem } from "./menus"
@@ -29,6 +31,7 @@ import { SUGGESTION } from "@/lib/moneiva/workflow-parts-data"
 import { CAN, useRole } from "@/lib/moneiva/roles"
 import { EditOnly } from "@/components/moneiva/role-switch"
 import { LayoutToggle, useLayout } from "@/components/moneiva/view-toggle"
+import { stepsFor, stepsOfIds } from "@/lib/moneiva/workflow-steps"
 import { cn } from "@/lib/utils"
 
 const COUNT_CLASS = "ml-1 rounded-md bg-muted px-1.5 text-xs leading-[18px] text-muted-foreground"
@@ -40,6 +43,8 @@ export function AutomationsList() {
   const filter: AutomationFilter = raw && AUTOMATION_FILTERS.some((f) => f.value === raw) ? raw : "all"
   const [moved, setMoved] = useState<Record<string, AgentStatus>>({})
   const [search, setSearch] = useState("")
+  // Health filter: nothing picked = every workflow. "Show all" clears it in one click.
+  const [health, setHealth] = useState<Health[]>([])
   const [dialog, setDialog] = useState<null | "new" | "group">(null)
   const [made, setMade] = useState<Made[]>([])
   const [hideTip, setHideTip] = useState(false)
@@ -58,15 +63,19 @@ export function AutomationsList() {
     status: "live",
     last: "Just created",
     parts: m.ids.length,
+    steps: stepsOfIds(m.ids),
   }))
   const all = [...madeRows, ...AUTOMATIONS.filter((r) => !made.some((m) => m.ids.includes(r.id)))]
 
   const statusOf = (r: AutomationRow) => moved[r.id] ?? r.status
   const inFilter = (r: AutomationRow, f: AutomationFilter) =>
     f === "archived" ? statusOf(r) === "archived" : statusOf(r) !== "archived" && (f === "all" || statusOf(r) === "live")
-  const rows = all.filter((r) => inFilter(r, filter)).filter((r) =>
+  const shown = all.filter((r) => inFilter(r, filter)).filter((r) =>
     `${r.name} ${r.desc} ${r.agents}`.toLowerCase().includes(search.trim().toLowerCase())
   )
+  const healthOf = (r: AutomationRow): Health | null => (statusOf(r) === "archived" ? null : (r.health?.level ?? "healthy"))
+  const rows = health.length ? shown.filter((r) => health.includes(healthOf(r)!)) : shown
+  const healthCount = (h: Health) => shown.filter((r) => healthOf(r) === h).length
 
   const move = (r: AutomationRow, to: AgentStatus, msg: string) => {
     const was = statusOf(r)
@@ -135,6 +144,7 @@ export function AutomationsList() {
             ))}
           </TabsList>
         </Tabs>
+        {filter !== "archived" ? <HealthFilter picked={health} onChange={setHealth} count={healthCount} /> : null}
         <LayoutToggle value={layout} onChange={setLayout} className="hidden md:inline-flex" />
       </div>
 
@@ -162,9 +172,10 @@ export function AutomationsList() {
                   )}
                   <span className="text-[13px] text-muted-foreground">{r.desc}</span>
                   <RowChips r={r} />
-                  {r.draft && s !== "archived" ? (
-                    <span className="mt-1">
-                      <Unpublished r={r} />
+                  {(r.draft || r.health) && s !== "archived" ? (
+                    <span className="mt-1 flex flex-wrap gap-1">
+                      {r.health ? <HealthBadge r={r} /> : null}
+                      {r.draft ? <Unpublished r={r} /> : null}
                     </span>
                   ) : null}
                 </span>
@@ -231,6 +242,7 @@ export function AutomationsList() {
                   <TableCell>
                     <span className="flex flex-wrap items-center gap-1.5">
                       <StatusDot status={s} className={s === "archived" ? "text-muted-foreground" : undefined} />
+                      {r.health && s !== "archived" ? <HealthBadge r={r} /> : null}
                       {r.draft && s !== "archived" ? <Unpublished r={r} /> : null}
                     </span>
                   </TableCell>
@@ -278,13 +290,79 @@ function Unpublished({ r }: { r: AutomationRow }) {
   )
 }
 
-function RowChips({ r }: { r: AutomationRow }) {
-  if (!r.parts && !r.partOf) return null
+const HEALTH_LOOK = {
+  invalid: { tone: "red", icon: CircleAlert, label: "Invalid" },
+  warning: { tone: "amber", icon: TriangleAlert, label: "Warning" },
+  unchecked: { tone: "muted", icon: CircleDashed, label: "Unchecked" },
+} as const
+
+/** Shown only when something is off. Healthy workflows get no badge, so problems stand out. */
+function HealthBadge({ r }: { r: AutomationRow }) {
+  if (!r.health) return null
+  const { tone, icon: Icon, label } = HEALTH_LOOK[r.health.level]
   return (
-    <span className="mt-0.5 flex flex-wrap gap-1">
+    <ToneBadge tone={tone} className="gap-1">
+      <span title={r.health.why} className="inline-flex items-center gap-1">
+        <Icon className="size-3" /> {label}
+        {r.health.count ? ` (${r.health.count})` : null}
+      </span>
+    </ToneBadge>
+  )
+}
+
+function HealthFilter({ picked, onChange, count }: { picked: Health[]; onChange: (h: Health[]) => void; count: (h: Health) => number }) {
+  const label = picked.length === 0 ? "All health" : picked.length === 1 ? HEALTH.find((h) => h.value === picked[0])!.label : `Health: ${picked.length}`
+  return (
+    <span className="inline-flex items-center">
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="outline" className={cn("gap-1.5 data-[state=open]:bg-accent", picked.length && "rounded-r-none border-r-0 border-blue-300 bg-blue-50 text-blue-800 hover:bg-blue-100 dark:bg-blue-950 dark:text-blue-100")}>
+            {label} <ChevronDown className="size-4 opacity-60" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-[200px]">
+          <DropdownMenuItem disabled={picked.length === 0} onSelect={() => onChange([])}>
+            Show all
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          {HEALTH.map((h) => (
+            <DropdownMenuCheckboxItem
+              key={h.value}
+              checked={picked.includes(h.value)}
+              // Stay open so several can be picked.
+              onSelect={(e) => e.preventDefault()}
+              onCheckedChange={(on) => onChange(on ? [...picked, h.value] : picked.filter((x) => x !== h.value))}
+            >
+              {h.label}
+              <span className="ml-auto text-xs text-muted-foreground tabular-nums">{count(h.value)}</span>
+            </DropdownMenuCheckboxItem>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      {picked.length ? (
+        <Button variant="outline" size="icon" aria-label="Clear health filter" title="Clear" className="rounded-l-none border-blue-300 bg-blue-50 text-blue-800 hover:bg-blue-100 dark:bg-blue-950 dark:text-blue-100" onClick={() => onChange([])}>
+          <X />
+        </Button>
+      ) : null}
+    </span>
+  )
+}
+
+function RowChips({ r }: { r: AutomationRow }) {
+  const steps = stepsFor(r)
+  return (
+    <span className="mt-0.5 flex flex-wrap items-center gap-1">
       {r.parts ? (
         <span className="inline-flex w-fit items-center gap-1 rounded-md bg-indigo-50 px-1.5 text-[11px] font-medium text-blue-800 dark:bg-indigo-950 dark:text-blue-200">
           <Layers3 className="size-3" /> {r.parts} parts
+        </span>
+      ) : null}
+      {/* Plain text, not another badge: how big the workflow is, counted from its canvas. */}
+      {steps ? <span className="text-[11px] text-muted-foreground tabular-nums">{steps} steps</span> : null}
+      {r.common ? (
+        // Quiet grey on purpose: it tells you something, it doesn't need you to act.
+        <span title="Other workflows can start this one" className="inline-flex w-fit cursor-default items-center rounded-md border bg-muted/60 px-1.5 text-[11px] font-medium text-muted-foreground">
+          Common
         </span>
       ) : null}
       {r.last === "Just created" ? <ToneBadge tone="blue">Just created</ToneBadge> : null}

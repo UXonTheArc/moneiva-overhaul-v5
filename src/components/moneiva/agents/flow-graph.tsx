@@ -36,6 +36,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { INTERNAL_TYPES, NODE_TYPES, outputsOf, subOf, typeName, type Branch, type Cond, type FNode, type NodeType } from "@/lib/moneiva/flow-nodes"
 import { CAN, ENGINE_AGENTS, MODELS, useRole } from "@/lib/moneiva/roles"
 import type { Part } from "@/lib/moneiva/workflow-parts-data"
+import { AppLogo, appFromText, type App } from "./step-logo"
 
 // ---------- look ----------
 const LOOK: Record<NodeType, { icon: React.ElementType; tone: string }> = {
@@ -261,6 +262,8 @@ function Joint({ editing, onAdd, last }: { editing: boolean; onAdd: (t: NodeType
 
 function NodeCard({ n, parts, selected, onClick }: { n: FNode; parts: Part[]; selected: boolean; onClick: () => void }) {
   const { icon: Icon, tone } = LOOK[n.type]
+  const app: App | undefined =
+    n.type === "email" ? (appFromText(`${n.label} ${JSON.stringify(n.cfg)}`) === "sms" ? "sms" : "outlook") : n.type === "lookup" || n.type === "update" ? "tms" : undefined
   const warn = warnOf(n)
   const pill = warn ? <span className="mt-1.5 rounded-md bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-900 dark:bg-amber-950 dark:text-amber-200">{warn}</span> : null
   if (n.type === "decision")
@@ -313,9 +316,14 @@ function NodeCard({ n, parts, selected, onClick }: { n: FNode; parts: Part[]; se
           selected && "border-blue-600 ring-2 ring-blue-600"
         )}
       >
-        <span className={cn("grid size-8 flex-none place-items-center rounded-lg", tone, n.type === "end" && "size-6 rounded-full")}>
-          <Icon className={n.type === "end" ? "size-3.5" : "size-4"} />
-        </span>
+        {app ? (
+          // The app this step uses, as today's app shows it. Steps without an outside app keep their type icon.
+          <AppLogo app={app} className="size-8 rounded-lg" />
+        ) : (
+          <span className={cn("grid size-8 flex-none place-items-center rounded-lg", tone, n.type === "end" && "size-6 rounded-full")}>
+            <Icon className={n.type === "end" ? "size-3.5" : "size-4"} />
+          </span>
+        )}
         <span className="flex min-w-0 flex-col">
           {n.type === "trigger" ? <span className="text-[10.5px] font-semibold tracking-wide text-muted-foreground uppercase">Starts when</span> : null}
           <span className={cn("truncate text-[13px] leading-snug font-medium", n.type === "end" && "text-muted-foreground")}>{n.label}</span>
