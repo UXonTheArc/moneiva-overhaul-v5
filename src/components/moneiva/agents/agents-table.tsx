@@ -22,7 +22,7 @@ import { MenuItem } from "./menus"
 
 /**
  * Task agents, as cards or a compact list (Jake, Dec 31: a toggle replaces the old "mockup sample" switch).
- * Both views share search, status and kind filters, agents that need you pinned on top,
+ * Both views share search, status and kind filters (Needs you is one of them),
  * and copies folded under the agent they were copied from.
  */
 
@@ -53,7 +53,6 @@ export function AgentsTable({ extra = [] }: { extra?: ListAgent[] }) {
 
   const originals = ALL.filter((a) => !a.base)
   const copiesOf = (id: string) => ALL.filter((a) => a.base === id)
-  const attention = ALL.filter(needsYou)
 
   // A group shows when the original or any copy matches. While filtering, groups open so matches are visible.
   const groups = originals
@@ -63,40 +62,6 @@ export function AgentsTable({ extra = [] }: { extra?: ListAgent[] }) {
 
   return (
     <div className="flex flex-col gap-5">
-      {!filtering && attention.length ? (
-        <section className="flex flex-col gap-2.5">
-          <h2 className="text-sm font-medium">Needs you · {attention.length}</h2>
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
-            {attention.map((a) => (
-              <Link
-                key={a.id}
-                href={a.href}
-                className={cn(
-                  "flex items-start gap-3 rounded-xl border px-4 py-3 transition-colors",
-                  a.status === "error"
-                    ? "border-red-200 bg-red-50 hover:bg-red-100/70 dark:border-red-900 dark:bg-red-950"
-                    : "border-amber-200 bg-amber-50 hover:bg-amber-100/70 dark:border-amber-900 dark:bg-amber-950"
-                )}
-              >
-                <KindIcon kind={a.kind} size="sm" />
-                <span className="flex min-w-0 flex-col gap-0.5">
-                  <span className="truncate text-sm font-medium">{a.name}</span>
-                  <span className={cn("text-[13px]", a.status === "error" ? "text-red-800 dark:text-red-200" : "text-amber-900 dark:text-amber-200")}>
-                    {a.status === "error" ? (
-                      <span className="inline-flex items-start gap-1">
-                        <CircleAlert className="mt-0.5 size-3.5 flex-none" /> {a.error}
-                      </span>
-                    ) : (
-                      a.needs
-                    )}
-                  </span>
-                </span>
-              </Link>
-            ))}
-          </div>
-        </section>
-      ) : null}
-
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-0 flex-[1_1_240px] sm:max-w-80">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />

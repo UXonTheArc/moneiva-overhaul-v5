@@ -43,7 +43,8 @@ export function AutomationsList() {
   const [dialog, setDialog] = useState<null | "new" | "group">(null)
   const [made, setMade] = useState<Made[]>([])
   const [hideTip, setHideTip] = useState(false)
-  const canCombine = CAN[useRole()].combine
+  // Admins and the Moneiva team see the suggestion; Viewers can't make changes, so they don't.
+  const canJoin = CAN[useRole()].edit
   const [layout, setLayout] = useLayout("workflows")
   const joined = made.some((m) => SUGGESTION.ids.every((id) => m.ids.includes(id)))
   // Workflows joined into a new one become its parts, so they leave the list.
@@ -90,7 +91,7 @@ export function AutomationsList() {
         }
       />
 
-      {canCombine && !hideTip && !joined ? (
+      {canJoin && !hideTip && !joined ? (
         // Moneiva noticed two workflows that already hand work to each other.
         <div className="flex flex-wrap items-center gap-3 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-900 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-100">
           <Sparkles className="size-4 flex-none" />
