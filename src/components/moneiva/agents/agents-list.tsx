@@ -27,6 +27,7 @@ import { CreateAgentDialog, type CreatedAgent } from "./create-agent-dialog"
 import { KindIcon } from "./kind-icon"
 import { MenuItem } from "./menus"
 import { useQuery } from "./use-query"
+import { EditOnly } from "@/components/moneiva/role-switch"
 
 export function AgentsList() {
   const q = useQuery()
@@ -76,9 +77,11 @@ export function AgentsList() {
         title="Task agents"
         description="Task agents follow a script you set, and workflows decide when they run. Open one to change who it is, what it says, and how it runs."
         actions={
+<EditOnly>
           <Button onClick={() => q.set({ create: "1" })}>
             <Plus /> Create agent
           </Button>
+</EditOnly>
         }
       />
       <SampleSwitch large={large} onChange={(l) => q.set({ sample: l ? "large" : null })} />

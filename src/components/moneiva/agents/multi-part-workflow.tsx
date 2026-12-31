@@ -29,6 +29,7 @@ import { toast } from "sonner";
 
 import { cn } from "@/lib/utils";
 import { Deep } from "@/components/moneiva/view-mode";
+import { EditOnly } from "@/components/moneiva/role-switch";
 import { RunSheet, RunsList } from "@/components/moneiva/agents/run-details";
 import { PageHeader } from "@/components/moneiva/page-header";
 import { ToneBadge } from "@/components/moneiva/status";
@@ -400,9 +401,11 @@ export function MultiPartWorkflow({
               {live ? "Live" : "Off"} · {parts.length} parts
             </span>
             {editing ? null : (
+<EditOnly>
               <Button variant="outline" onClick={() => setEditing(true)}>
                 <Pencil /> Edit canvas
               </Button>
+</EditOnly>
             )}
             {/* One primary action at a time: while editing, Publish in the edit bar is the only one. */}
             {editing ? null : live ? (
@@ -1168,11 +1171,13 @@ function ViewPart({
         <Button size="sm" asChild>
           <Link href={`/workflows/${flowId}/parts/${p.id}`}>Open its canvas</Link>
         </Button>
+<EditOnly>
         <Button size="sm" variant="outline" asChild>
           <Link href={`/workflows/${flowId}/parts/${p.id}?edit=1`}>
             <Pencil /> Edit this part
           </Link>
         </Button>
+</EditOnly>
       </SheetFooter>
     </>
   );

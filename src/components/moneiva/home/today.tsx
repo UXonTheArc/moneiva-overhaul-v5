@@ -87,28 +87,9 @@ export function NeedsYou() {
   )
 }
 
-function Section({ title, sub, link, children }: { title: string; sub: string; link?: { label: string; href: string }; children: React.ReactNode }) {
-  return (
-    <section className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <div className="flex flex-col gap-0.5">
-          <h2 className="text-xl font-semibold tracking-tight">{title}</h2>
-          <span className="text-muted-foreground">{sub}</span>
-        </div>
-        {link ? (
-          <Link href={link.href} className="inline-flex items-center gap-1 text-sm font-medium text-blue-600 hover:underline dark:text-blue-400">
-            {link.label} <ArrowRight className="size-3.5" />
-          </Link>
-        ) : null}
-      </div>
-      {children}
-    </section>
-  )
-}
-
 export function Goals() {
   return (
-    <Section title="Your goals" sub="This week, against the targets your team set." link={{ label: "Edit goals", href: "/trends" }}>
+    <>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {GOALS.map((g) => (
           <Link key={g.name} href={g.href} className="group flex flex-col gap-2 rounded-2xl border bg-card px-5 py-4 shadow-xs transition hover:shadow-md">
@@ -137,18 +118,14 @@ export function Goals() {
           </Link>
         ))}
       </div>
-    </Section>
+    </>
   )
 }
 
 export function ReadyForAutopilot() {
   const [moved, setMoved] = useState<string[]>([])
   return (
-    <Section
-      title="Ready for Autopilot"
-      sub="Situations and workflows climb the same steps. Each one moves up when it reaches its goal and your team says so."
-      link={{ label: "See all 23 jobs", href: "/operator" }}
-    >
+    <>
       <ul className="flex flex-col divide-y rounded-2xl border bg-card shadow-xs">
         {JOBS.map((j) => {
           const done = moved.includes(j.name)
@@ -205,13 +182,13 @@ export function ReadyForAutopilot() {
           )
         })}
       </ul>
-    </Section>
+    </>
   )
 }
 
 export function WhatGotDone() {
   return (
-    <Section title="What got done" sub="This week. Up 18% from the week before." link={{ label: "See all activity", href: "/activity" }}>
+    <>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
         {DONE.map((d) => {
           const Icon = ICON[d.icon]
@@ -226,6 +203,6 @@ export function WhatGotDone() {
           )
         })}
       </div>
-    </Section>
+    </>
   )
 }

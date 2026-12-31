@@ -44,6 +44,15 @@
 }
 
 :root {
+  /* Home KPI two-level pies: blue = done on its own, orange = someone stepped in. Outer ring = darker/base/lighter steps. */
+  --kpi-a: #257de0;
+  --kpi-a-1: #1a5fb4;
+  --kpi-a-2: #257de0;
+  --kpi-a-3: #8ab8ef;
+  --kpi-b: #f47230;
+  --kpi-b-1: #c4501a;
+  --kpi-b-2: #f47230;
+  --kpi-b-3: #f8ab80;
   --series-1: #2a78d6;
   --series-1-soft: #2a78d61f;
   --background: oklch(1 0 0);
@@ -81,6 +90,14 @@
 }
 
 .dark {
+  --kpi-a: #338ced;
+  --kpi-a-1: #1f6fc9;
+  --kpi-a-2: #338ced;
+  --kpi-a-3: #8fc0f5;
+  --kpi-b: #e76624;
+  --kpi-b-1: #b74c16;
+  --kpi-b-2: #e76624;
+  --kpi-b-3: #f2a378;
   --series-1: #3987e5;
   --series-1-soft: #3987e529;
   --background: oklch(0.145 0 0);
@@ -131,67 +148,6 @@
   &::-webkit-scrollbar {
     display: none;
   }
-}
-
-/* Explain this page on and off: a soft focus-pull between the two levels of detail. */
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation-duration: 480ms;
-  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-}
-::view-transition-old(root) {
-  animation-name: mv-out;
-}
-::view-transition-new(root) {
-  animation-name: mv-in;
-}
-@keyframes mv-out {
-  to {
-    opacity: 0;
-    filter: blur(6px);
-    transform: scale(0.985);
-  }
-}
-@keyframes mv-in {
-  from {
-    opacity: 0;
-    filter: blur(6px);
-    transform: scale(1.015);
-  }
-}
-html[data-view-to="deep"]::view-transition-new(root) {
-  animation-name: mv-in-deep;
-}
-@keyframes mv-in-deep {
-  from {
-    opacity: 0;
-    filter: blur(6px);
-    transform: translateY(10px);
-  }
-}
-
-/* Explained view: the Minimal look. Gray page, white rounded cards without borders, Apple system font, one blue. */
-html[data-view="simple"] body {
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", var(--font-geist-sans), system-ui, sans-serif;
-}
-html[data-view="simple"] [data-slot="sidebar-inset"] {
-  background: #f5f5f7;
-}
-html[data-view="simple"] [data-slot="sidebar-inset"] > header {
-  background: rgb(245 245 247 / 0.8);
-  backdrop-filter: saturate(1.5) blur(20px);
-  border-color: rgb(0 0 0 / 0.06);
-}
-html[data-view="simple"] [data-slot="sidebar-inset"] [data-slot="card"] {
-  border-color: transparent;
-  border-radius: 1rem;
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
-}
-html.dark[data-view="simple"] [data-slot="sidebar-inset"] {
-  background: #000;
-}
-html.dark[data-view="simple"] [data-slot="sidebar-inset"] > header {
-  background: rgb(0 0 0 / 0.8);
 }
 
 /* Everything clickable shows the pointer finger. */

@@ -25,6 +25,7 @@ import { DataTab, FlowTab, ProfileTab, ToolsTab, TypesTab, type DraftStep, type 
 import { KindIcon } from "./kind-icon"
 import { MenuItem, StatusMenu } from "./menus"
 import { useQuery } from "./use-query"
+import { EditOnly } from "@/components/moneiva/role-switch"
 
 const TABS = ["profile", "where", "types", "flow", "tools", "data"] as const
 type Tab = (typeof TABS)[number]
@@ -219,9 +220,11 @@ export function AgentDetail({ id, custom }: { id: AgentId; custom?: NewAgent }) 
                   </Button>
                 </>
               ) : (
+<EditOnly>
                 <Button size="sm" onClick={startEdit}>
                   <Pencil /> Edit canvas
                 </Button>
+</EditOnly>
               )}
             </div>
           )}
