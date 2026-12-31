@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button"
 import type { AutomationRow, SimpleFlow, SimpleStep } from "@/lib/moneiva/automations-data"
 
 import { CanvasSurface, StepCard } from "./canvas"
+import { EditOnly } from "@/components/moneiva/role-switch"
 
 /** A smaller workflow: its canvas opens read-only, so anyone can see how it runs without starting an edit. */
 export function SimpleWorkflow({ row, flow }: { row: AutomationRow; flow: SimpleFlow }) {
@@ -35,11 +36,13 @@ export function SimpleWorkflow({ row, flow }: { row: AutomationRow; flow: Simple
             <span className="inline-flex h-9 items-center rounded-md border px-3">
               <StatusDot status={row.status} />
             </span>
+<EditOnly>
             <Button
               onClick={() => toast("Editing this canvas isn't part of the mockup. Damage report follow-up and OS&D phone check can be edited.")}
             >
               <Pencil /> Edit canvas
             </Button>
+</EditOnly>
           </>
         }
       />

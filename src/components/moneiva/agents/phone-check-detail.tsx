@@ -24,6 +24,7 @@ import { FlowTree } from "./flow-tree"
 import { SimpleSelect } from "./form-row"
 import { StatusMenu } from "./menus"
 import { useQuery } from "./use-query"
+import { EditOnly } from "@/components/moneiva/role-switch"
 
 const STATUS_OPTIONS = AUTOMATION_STATUS_OPTIONS.map((o) => (o.value === "live" ? { ...o, sub: "Runs on every new OS&D file." } : o))
 
@@ -81,9 +82,11 @@ export function PhoneCheckDetail() {
                 setStatus(v)
               }}
             />
+<EditOnly>
             <Button onClick={() => toast("Editing this canvas works like Damage report follow-up. This mockup shows the layout only.")}>
               <Pencil /> Edit canvas
             </Button>
+</EditOnly>
           </>
         }
       />

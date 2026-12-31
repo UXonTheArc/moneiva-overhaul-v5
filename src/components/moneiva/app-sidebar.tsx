@@ -47,7 +47,9 @@ import { inboxItems } from "@/lib/moneiva/inbox-data"
 import { ACTIVITY } from "@/lib/moneiva/activity-data"
 import { cn } from "@/lib/utils"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
-import { RoleMenuItems } from "@/components/moneiva/role-switch"
+import { AccountMenuItems } from "@/components/moneiva/role-switch"
+import { CAN, useRole } from "@/lib/moneiva/roles"
+import { PLATFORM_NAV } from "@/lib/moneiva/platform-nav"
 
 const FAILS = ACTIVITY.filter((r) => r.status === "fail").length
 
@@ -104,6 +106,7 @@ function isActive(pathname: string, href?: string) {
 
 export function AppSidebar() {
   const pathname = usePathname()
+  const platform = CAN[useRole()].platform
   // Agents made with Create agent last only while you stay on the agent pages (mockup only).
   useEffect(() => {
     if (!pathname.startsWith("/agents")) clearNewAgents()
@@ -160,6 +163,24 @@ export function AppSidebar() {
             </SidebarMenu>
           </SidebarGroup>
         ))}
+        {/* Moneiva team view only: the platform pages from today's app, same order and names. */}
+        {platform ? (
+          <SidebarGroup>
+            <SidebarGroupLabel>Moneiva</SidebarGroupLabel>
+            <SidebarMenu>
+              {PLATFORM_NAV.map((item) => (
+                <SidebarMenuItem key={item.slug}>
+                  <SidebarMenuButton asChild isActive={pathname === `/moneiva/${item.slug}`} tooltip={item.title}>
+                    <Link href={`/moneiva/${item.slug}`}>
+                      <item.icon className="size-4" />
+                      <span>{item.title}</span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+          </SidebarGroup>
+        ) : null}
       </SidebarContent>
       <SidebarFooter>
         <SidebarMenu>
@@ -178,7 +199,7 @@ export function AppSidebar() {
             </SidebarMenuButton>
             </DropdownMenuTrigger>
             <DropdownMenuContent side="top" align="start" className="w-72">
-              <RoleMenuItems />
+              <AccountMenuItems />
             </DropdownMenuContent>
             </DropdownMenu>
           </SidebarMenuItem>

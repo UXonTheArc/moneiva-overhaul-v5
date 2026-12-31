@@ -27,6 +27,7 @@ import { useQuery } from "./use-query"
 import { NewWorkflowDialog, type Made } from "./new-workflow"
 import { SUGGESTION } from "@/lib/moneiva/workflow-parts-data"
 import { CAN, useRole } from "@/lib/moneiva/roles"
+import { EditOnly } from "@/components/moneiva/role-switch"
 
 const COUNT_CLASS = "ml-1 rounded-md bg-muted px-1.5 text-xs leading-[18px] text-muted-foreground"
 
@@ -78,9 +79,11 @@ export function AutomationsList() {
         title="Workflows"
         description="Workflows move work along when something happens or on a schedule. They can hand work between agents, use one agent, or run with no agent at all."
         actions={
+<EditOnly>
           <Button onClick={() => setDialog("new")}>
             <Plus /> New workflow
           </Button>
+</EditOnly>
         }
       />
 

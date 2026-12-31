@@ -12,6 +12,7 @@ import type { MultiFlow, Part } from "@/lib/moneiva/workflow-parts-data"
 import { cn } from "@/lib/utils"
 
 import { PartGraph, StepPanel, findNode, mapList, mapNode, newNode, pathTo, removeNode } from "./flow-graph"
+import { EditOnly } from "@/components/moneiva/role-switch"
 
 /**
  * One part of a workflow with parts, on its own page: the same real steps as on the whole-workflow canvas,
@@ -76,9 +77,11 @@ export function PartCanvas({ flow, part, startEditing }: { flow: MultiFlow; part
               <Button variant="outline" asChild>
                 <Link href={`/workflows/${flow.id}?part=${part.id}`}>See the whole workflow</Link>
               </Button>
+<EditOnly>
               <Button onClick={() => setEditing(true)}>
                 <Pencil /> Edit this part
               </Button>
+</EditOnly>
             </>
           )
         }

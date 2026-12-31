@@ -1,9 +1,10 @@
 import { Page } from "@/components/moneiva/page-header"
-import { PageSummary } from "@/components/moneiva/page-summary"
 import { LEARNING_AGENTS, TASK_AGENTS } from "@/lib/moneiva/agents-data"
 import { AgentStrip } from "@/components/moneiva/home/agent-strip"
 import { PeriodMenu } from "@/components/moneiva/home/period-menu"
 import { Goals, NeedsYou, ReadyForAutopilot, WhatGotDone } from "@/components/moneiva/home/today"
+import { KpiPies } from "@/components/moneiva/home/kpi-pies"
+import { TabCard } from "@/components/moneiva/home/tab-card"
 
 export default function HomePage() {
   const op = LEARNING_AGENTS.find((a) => a.id === "op")!
@@ -25,20 +26,32 @@ export default function HomePage() {
         <PeriodMenu />
       </div>
 
-      <PageSummary />
-
       <NeedsYou />
-      <Goals />
-      <ReadyForAutopilot />
-      <WhatGotDone />
 
-      <section className="flex flex-col gap-3">
-        <div className="flex flex-col gap-0.5">
-          <h2 className="text-xl font-semibold tracking-tight">Your agents</h2>
-          <span className="text-muted-foreground">Who did the work. Open one to see how it runs.</span>
-        </div>
-        <AgentStrip />
-      </section>
+      {/* Are things going well: KPIs first, then the goals your team set. */}
+      <TabCard
+        label="How it's going"
+        tabs={[
+          { id: "kpis", label: "KPIs", sub: "This week, from what your agents did.", link: { label: "Trends and KPIs", href: "/trends" }, content: <KpiPies /> },
+          { id: "goals", label: "Your goals", sub: "This week, against the targets your team set.", link: { label: "Edit goals", href: "/trends" }, content: <Goals /> },
+        ]}
+      />
+
+      {/* What happened: the work, who did it, and what's ready to move up. */}
+      <TabCard
+        label="The work"
+        tabs={[
+          { id: "done", label: "What got done", sub: "This week. Up 18% from the week before.", link: { label: "See all activity", href: "/activity" }, content: <WhatGotDone /> },
+          { id: "agents", label: "Your agents", sub: "Who did the work. Open one to see how it runs.", content: <AgentStrip /> },
+          {
+            id: "ready",
+            label: "Ready for Autopilot",
+            sub: "Situations and workflows climb the same steps. Each one moves up when it reaches its goal and your team says so.",
+            link: { label: "See all 23 jobs", href: "/operator" },
+            content: <ReadyForAutopilot />,
+          },
+        ]}
+      />
     </Page>
   )
 }

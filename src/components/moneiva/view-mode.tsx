@@ -1,7 +1,7 @@
 "use client"
 
-import { useEffect, useSyncExternalStore, type ReactNode } from "react"
-import { Sparkles } from "lucide-react"
+import { useSyncExternalStore, type ReactNode } from "react"
+import { BookOpenText } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 
@@ -36,21 +36,13 @@ export function useViewMode(): ViewMode {
   return useSyncExternalStore(subscribe, read, () => "deep")
 }
 
-/** Switch modes with a short animated cross-fade (View Transitions where the browser has them). */
+/** Open or close the explanation. It slides down under the top bar; the page itself never re-renders or restyles. */
 export function setViewMode(next: ViewMode) {
-  const apply = () => {
-    try {
-      localStorage.setItem(KEY, next)
-    } catch {}
-    document.documentElement.dataset.view = next
-    listeners.forEach((fn) => fn())
-  }
-  const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown }
-  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  if (doc.startViewTransition && !reduce) {
-    document.documentElement.dataset.viewTo = next
-    doc.startViewTransition(apply)
-  } else apply()
+  try {
+    localStorage.setItem(KEY, next)
+  } catch {}
+  listeners.forEach((fn) => fn())
+  if (next === "simple") window.scrollTo({ top: 0, behavior: "smooth" })
 }
 
 /** The real page always shows, also under an explanation, so people see what is being explained. */
@@ -65,28 +57,24 @@ export function Simple({ children }: { children: ReactNode }) {
 
 /**
  * One button in the top bar of every page: "Explain this page".
- * On, the page leads with a plain-language summary and trims to the essentials. Off (the default), the full page.
+ * On, a gray explanation sheet slides down from under the top bar and pushes the page down. Off (the default), nothing.
+ * The icon is a book, not a sparkle, so it isn't mistaken for an AI feature.
  */
 export function ViewModeToggle({ className }: { className?: string }) {
   const on = useViewMode() === "simple"
-  // Lets the stylesheet give the explained view the Minimal look (gray page, white rounded cards, Apple system font).
-  useEffect(() => {
-    document.documentElement.dataset.view = on ? "simple" : "deep"
-  }, [on])
   return (
     <button
       type="button"
       aria-pressed={on}
+      aria-controls="explain-sheet"
       onClick={() => setViewMode(on ? "deep" : "simple")}
       className={cn(
-        "group inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium transition-all duration-300",
-        on
-          ? "border-blue-600 bg-blue-600 text-white shadow-[0_0_0_4px_rgb(37_99_235/0.15)] hover:bg-blue-700"
-          : "border-border bg-background text-foreground hover:border-blue-300 hover:bg-blue-50 dark:hover:bg-blue-950",
+        "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium transition-colors",
+        on ? "border-gray-300 bg-[#f5f5f7] text-foreground dark:border-zinc-700 dark:bg-zinc-900" : "border-border bg-background text-foreground hover:bg-muted",
         className
       )}
     >
-      <Sparkles className={cn("size-3.5 transition-transform duration-500", on ? "rotate-[20deg] scale-110" : "text-blue-600 group-hover:rotate-12 dark:text-blue-400")} />
+      <BookOpenText className="size-3.5 text-muted-foreground" />
       {on ? "Hide explanation" : "Explain this page"}
     </button>
   )

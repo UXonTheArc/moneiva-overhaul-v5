@@ -33,6 +33,7 @@ import { AutomationSettings } from "./automation-settings"
 import { SimpleSelect } from "./form-row"
 import { MenuItem, StatusMenu } from "./menus"
 import { useQuery } from "./use-query"
+import { EditOnly } from "@/components/moneiva/role-switch"
 
 const TABS = ["canvas", "runs", "settings"] as const
 type Tab = (typeof TABS)[number]
@@ -199,9 +200,11 @@ export function AutomationDetail() {
                   </Button>
                 </>
               ) : (
+<EditOnly>
                 <Button size="sm" onClick={startEdit}>
                   <Pencil /> Edit canvas
                 </Button>
+</EditOnly>
               )}
             </div>
           ) : null}

@@ -8,12 +8,15 @@ import { useSyncExternalStore } from "react"
  * Jake, Dec 21: both build with AI and templates; internal building goes deeper (which AI agent
  * runs underneath, models, steps clients never see). More detail expected after a client meeting.
  */
-export type Role = "internal" | "external"
+export type Role = "internal" | "external" | "viewer"
 
-export const ROLE_LABEL: Record<Role, string> = { internal: "Moneiva team", external: "Client user" }
+/** Same three choices and names as the real app's View as menu (Dec 31): Moneiva, Admin, Viewer. */
+export const ROLES: Role[] = ["internal", "external", "viewer"]
+export const ROLE_LABEL: Record<Role, string> = { internal: "Moneiva", external: "Admin", viewer: "Viewer" }
 export const ROLE_HINT: Record<Role, string> = {
-  internal: "Builds and tunes everything, including the AI underneath",
-  external: "Builds with AI and templates",
+  internal: "Moneiva team. Builds and tunes everything, including the AI underneath",
+  external: "Client admin. Builds with AI and templates",
+  viewer: "Client viewer. Sees everything, changes nothing",
 }
 
 export const CAN: Record<Role, {
@@ -29,9 +32,14 @@ export const CAN: Record<Role, {
   combine: boolean
   /** Retries, timeouts and other run settings on each step. */
   runSettings: boolean
+  /** Create agents and workflows, and edit canvases. Viewers only look. */
+  edit: boolean
+  /** The Moneiva section of the sidebar (platform pages for the Moneiva team). */
+  platform: boolean
 }> = {
-  internal: { pickEngine: true, internalAgents: true, internalSteps: true, scratch: true, combine: true, runSettings: true },
-  external: { pickEngine: false, internalAgents: false, internalSteps: false, scratch: false, combine: false, runSettings: false },
+  internal: { pickEngine: true, internalAgents: true, internalSteps: true, scratch: true, combine: true, runSettings: true, edit: true, platform: true },
+  external: { pickEngine: false, internalAgents: false, internalSteps: false, scratch: false, combine: false, runSettings: false, edit: true, platform: false },
+  viewer: { pickEngine: false, internalAgents: false, internalSteps: false, scratch: false, combine: false, runSettings: false, edit: false, platform: false },
 }
 
 /** Moneiva's own AI agents. Clients never see these; they run under the agents clients do see. */
@@ -61,11 +69,14 @@ function subscribe(cb: () => void) {
   }
 }
 
-/** The current view. Internal by default, the same as before the switch existed. */
+/** The current view. Admin (a client) by default (V5); switch to Moneiva for the team view. */
 export function useRole(): Role {
   return useSyncExternalStore(
     subscribe,
-    () => (localStorage.getItem(KEY) === "external" ? "external" : "internal"),
-    () => "internal"
+    () => {
+      const r = localStorage.getItem(KEY)
+      return r === "internal" || r === "viewer" ? r : "external"
+    },
+    () => "external"
   )
 }
