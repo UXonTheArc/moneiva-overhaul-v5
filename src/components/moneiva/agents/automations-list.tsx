@@ -1,6 +1,6 @@
 "use client"
 
-import { ChevronDown, CircleAlert, CircleDashed, Ellipsis, Layers3, PenLine, Plus, Search, Share2, Sparkles, TriangleAlert, Workflow, X, Zap } from "lucide-react"
+import { ArrowRight, ChevronDown, CircleAlert, CircleDashed, Ellipsis, Layers3, PenLine, Plus, Search, Share2, Sparkles, TriangleAlert, Workflow, X, Zap } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
@@ -159,8 +159,8 @@ export function AutomationsList() {
           return (
             <Card key={r.id} className={cn("gap-3 p-[18px]", s === "archived" && "bg-muted/30 shadow-none")}>
               <div className="flex items-start gap-3">
-                <span className="grid size-9 flex-none place-items-center rounded-lg bg-muted text-muted-foreground">
-                  <Workflow className="size-4" />
+                <span className="grid size-[38px] flex-none place-items-center rounded-[10px] bg-indigo-50 text-blue-800 dark:bg-indigo-950 dark:text-blue-200">
+                  <Workflow className="size-[18px]" />
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5 leading-snug">
                   {r.href ? (
@@ -176,26 +176,41 @@ export function AutomationsList() {
                 <RowMenu r={r} status={s} onOpen={open} onMove={move} />
               </div>
               {/* Pills span the full card width, lined up with the title (icon 36px + 12px gap). */}
-              <div className="-mt-2 pl-12">
+              <div className="-mt-2 pl-[50px]">
                 <RowChips r={r} status={s} />
               </div>
-              <dl className="mt-auto grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 border-t pt-3 text-[13px]">
-                <dt className="text-muted-foreground">Starts when</dt>
-                <dd>{r.trigger}</dd>
-                <dt className="text-muted-foreground">Agents</dt>
-                <dd className={r.agents === "No agent" ? "text-muted-foreground" : undefined}>{r.agents}</dd>
-                <dt className="text-muted-foreground">{s === "archived" ? "Archived" : "Last run"}</dt>
-                <dd>{s === "archived" ? (r.archivedOn ?? "Archived today") : r.last}</dd>
-                <dt className="text-muted-foreground">Last updated</dt>
-                <dd>
-                  {r.updated.when} <span className="text-muted-foreground">by</span> {r.updated.by}
-                </dd>
-              </dl>
-              {s !== "archived" ? (
-                <Button variant="outline" size="sm" className="self-start" onClick={() => open(r)}>
-                  <Workflow /> View canvas
-                </Button>
-              ) : null}
+              {/* Same shape as a task agent card: one short block of facts, then a footer with today's count and one action. */}
+              <div className="flex flex-col gap-1 text-[13px] text-zinc-700 dark:text-zinc-300">
+                <p className="truncate" title={r.trigger}>
+                  <span className="text-muted-foreground">Starts</span> {r.trigger.charAt(0).toLowerCase() + r.trigger.slice(1)}
+                </p>
+                <p className="truncate" title={r.agents}>
+                  <span className="text-muted-foreground">{r.agents === "No agent" ? "No agent" : "Agents"}</span>
+                  {r.agents === "No agent" ? null : ` ${r.agents}`}
+                </p>
+                <p className="truncate text-muted-foreground">
+                  Updated {r.updated.when.charAt(0).toLowerCase() === "t" || r.updated.when.charAt(0).toLowerCase() === "y" ? r.updated.when.charAt(0).toLowerCase() + r.updated.when.slice(1) : r.updated.when} by {r.updated.by}
+                </p>
+              </div>
+              <div className="mt-auto flex items-center justify-between gap-2 border-t pt-2.5 text-[13px]">
+                {s === "archived" ? (
+                  <span className="text-muted-foreground">{r.archivedOn ?? "Archived today"}</span>
+                ) : (
+                  <span title={`Last run: ${r.last}`}>
+                    <span className="font-semibold tabular-nums">{r.today ?? 0}</span>
+                    <span className="text-muted-foreground"> {r.today === 1 ? "run" : "runs"} today</span>
+                  </span>
+                )}
+                {s === "archived" ? null : r.last.startsWith("Couldn't finish") ? (
+                  <button type="button" onClick={() => open(r)} className="inline-flex items-center gap-1 font-medium text-red-700 hover:underline dark:text-red-300">
+                    <CircleAlert className="size-3.5" /> Last run couldn&apos;t finish
+                  </button>
+                ) : (
+                  <button type="button" onClick={() => open(r)} className="inline-flex items-center gap-1 font-medium text-foreground hover:underline">
+                    View canvas <ArrowRight className="size-3.5" />
+                  </button>
+                )}
+              </div>
             </Card>
           )
         })}
