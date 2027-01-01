@@ -1,6 +1,7 @@
 "use client"
 
-import { useState, type ReactNode } from "react"
+import { useEffect, useState, type ReactNode } from "react"
+import { createPortal } from "react-dom"
 import { Braces, ChevronDown, CircleCheck, Copy, FileStack, History, MoreVertical, Sparkles, Trash2 } from "lucide-react"
 import { toast } from "sonner"
 
@@ -29,6 +30,17 @@ export function historyFor(o: { name: string; updated?: { when: string; by: stri
   list.push({ id: "pub", title: "Published", when: o.draft ? "Dec 18" : u.when, by: o.draft ? "Jordan Lee" : u.by, note: "The version that runs now.", record: o.record, live: true })
   list.push({ id: "first", title: "Saved workflow draft", when: "Nov 20", by: "Moneiva team", note: "Initial recorded version.", record: { name: o.name, steps: [] } })
   return list
+}
+
+/** Puts a control in the top bar's upper right, beside Explain this page, so it sits in the same spot on every page. */
+export function TopBarAction({ children }: { children: ReactNode }) {
+  const [slot, setSlot] = useState<HTMLElement | null>(null)
+  useEffect(() => {
+    // The slot lives in TopBar, outside this tree, so it can only be found after mount.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setSlot(document.getElementById("topbar-actions"))
+  }, [])
+  return slot ? createPortal(children, slot) : null
 }
 
 /**
@@ -61,9 +73,15 @@ export function WorkflowTools({
   return (
     <>
       {can.edit ? (
-        <Button variant="outline" onClick={() => setSheet("ai")}>
-          <Sparkles className="text-blue-600" /> Ask AI for Help
-        </Button>
+        <TopBarAction>
+          <button
+            type="button"
+            onClick={() => setSheet("ai")}
+            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-border bg-background px-3 text-[13px] font-medium text-foreground transition-colors hover:bg-muted"
+          >
+            <Sparkles className="size-3.5 text-blue-600" /> Ask AI for Help
+          </button>
+        </TopBarAction>
       ) : null}
       <Tooltip>
         <TooltipTrigger asChild>

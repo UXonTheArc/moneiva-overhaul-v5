@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
-import { ArrowLeft, ArrowRight, Bot, Check, Clock, FilePlus2, Link2, Loader, PencilLine, Sparkles, Wand2 } from "lucide-react"
+import { ArrowLeft, ArrowRight, Bot, Check, Clock, FilePlus2, LayoutTemplate, Link2, Loader, PencilLine, Sparkles, Wand2 } from "lucide-react"
 import { toast } from "sonner"
 
 import { cn } from "@/lib/utils"
@@ -52,8 +52,8 @@ function changePlan(parts: Part[], ask: string): { parts: Part[]; said: string }
 }
 
 /**
- * New workflow, as the client chose: describe it and AI builds it, or start from scratch on a blank canvas.
- * Quieter text links keep the other ways in: a template, or (Moneiva team) combining workflows you have.
+ * New workflow, three ways in: start from scratch, start from a template (every part built and wired for you),
+ * or combine workflows you already have into one workflow with parts.
  */
 export function NewWorkflowDialog({
   open,
@@ -149,62 +149,31 @@ function Flow({ startWith, onDone, onMade }: { startWith?: "group"; onDone: () =
       <>
         <DialogHeader>
           <DialogTitle>New workflow</DialogTitle>
-          <DialogDescription>Say what should happen and AI makes the steps, or put them together yourself.</DialogDescription>
+          <DialogDescription>Start small. If the job grows, add parts on the same canvas: one on its own schedule, or one that runs once for each item another part finds.</DialogDescription>
         </DialogHeader>
-        {/* The client's layout: two choices side by side. AI is recommended; a blank canvas is the other way in. */}
-        <div className="grid gap-3 sm:grid-cols-2">
-          <button
-            type="button"
-            onClick={() => setStep("describe")}
-            className="flex flex-col items-start gap-3 rounded-xl border border-blue-600 bg-indigo-50/60 p-5 text-left ring-1 ring-blue-600 transition hover:shadow-sm dark:bg-indigo-950/40"
-          >
-            <span className="grid size-10 place-items-center rounded-lg bg-blue-600 text-white [&_svg]:size-5">
-              <Wand2 />
+        <button
+          type="button"
+          onClick={() => setStep("describe")}
+          className="flex items-center gap-4 rounded-xl border border-blue-600 bg-indigo-50/60 px-4 py-4 text-left ring-1 ring-blue-600 transition hover:shadow-sm dark:bg-indigo-950/40"
+        >
+          <span className="grid size-10 flex-none place-items-center rounded-lg bg-blue-600 text-white [&_svg]:size-5">
+            <Wand2 />
+          </span>
+          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span className="flex items-center gap-2 font-medium">
+              Describe it, AI builds it
+              <span className="rounded-md bg-blue-600 px-1.5 text-[11px] font-medium text-white">Recommended</span>
             </span>
-            <span className="flex flex-col gap-1">
-              <span className="font-medium">Describe it, AI builds it</span>
-              <span className="text-[13px] text-muted-foreground">Say what should happen in plain words. AI makes the steps, adds the agents they need and tests it. You check it before anything runs.</span>
-            </span>
-            <span className="text-[13px] font-medium text-blue-700 dark:text-blue-300">Recommended</span>
-          </button>
-          {can.scratch ? (
-            <button
-              type="button"
-              onClick={() => {
-                onDone()
-                router.push("/workflows/new")
-              }}
-              className="flex flex-col items-start gap-3 rounded-xl border bg-card p-5 text-left transition hover:border-zinc-400 hover:shadow-sm"
-            >
-              <span className="grid size-10 place-items-center rounded-lg border bg-muted text-foreground [&_svg]:size-5">
-                <FilePlus2 />
-              </span>
-              <span className="flex flex-col gap-1">
-                <span className="font-medium">Start from scratch</span>
-                <span className="text-[13px] text-muted-foreground">A blank canvas. Add the steps yourself.</span>
-              </span>
-            </button>
-          ) : null}
-        </div>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <Button variant="outline" onClick={onDone}>
-            Cancel
-          </Button>
-          {/* Other ways in stay available, as quiet text so they don't compete with the two choices. */}
-          <p className="text-[13px] text-muted-foreground">
-            Or{" "}
-            <button type="button" className="underline-offset-2 hover:text-foreground hover:underline" onClick={() => setStep("recipe")}>
-              start from a template
-            </button>
-            {can.combine ? (
-              <>
-                {" "}or{" "}
-                <button type="button" className="underline-offset-2 hover:text-foreground hover:underline" onClick={() => setStep("group")}>
-                  combine workflows you have
-                </button>
-              </>
-            ) : null}
-          </p>
+            <span className="text-[13px] text-muted-foreground">Say what should happen in plain words. AI makes every part, picks the agents and wires them together. You check it before anything is created.</span>
+          </span>
+          <ArrowRight className="size-4 flex-none text-blue-700" />
+        </button>
+        <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Or build it yourself</p>
+        {/* Clients build with AI and templates; the Moneiva team also starts from scratch or combines (see CAN in roles.ts). */}
+        <div className={cn("grid gap-3", can.scratch && can.combine ? "sm:grid-cols-3" : can.scratch || can.combine ? "sm:grid-cols-2" : "grid-cols-1")}>
+          {can.scratch ? <Choice icon={<FilePlus2 />} title="Start from scratch" sub="A blank canvas with one part. Add steps and more parts as you go." onClick={() => { onDone(); router.push("/workflows/new") }} /> : null}
+          <Choice icon={<LayoutTemplate />} title="Start from a template" sub="Every part is built and wired for you, in the right order." onClick={() => setStep("recipe")} />
+          {can.combine ? <Choice icon={<Link2 />} title="Combine workflows you have" sub="Workflows that already work together become parts of one workflow." onClick={() => setStep("group")} /> : null}
         </div>
       </>
     )
@@ -487,5 +456,15 @@ function Flow({ startWith, onDone, onMade }: { startWith?: "group"; onDone: () =
         </Button>
       </DialogFooter>
     </>
+  )
+}
+
+function Choice({ icon, title, sub, onClick }: { icon: React.ReactNode; title: string; sub: string; onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} className="flex flex-col gap-2 rounded-xl border px-4 py-4 text-left transition hover:border-blue-600 hover:shadow-sm">
+      <span className="grid size-9 place-items-center rounded-lg bg-indigo-50 text-blue-800 dark:bg-indigo-950 dark:text-blue-200 [&_svg]:size-[18px]">{icon}</span>
+      <span className="font-medium">{title}</span>
+      <span className="text-[13px] text-muted-foreground">{sub}</span>
+    </button>
   )
 }

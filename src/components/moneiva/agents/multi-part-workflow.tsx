@@ -17,6 +17,7 @@ import {
   Check,
   Clock,
   CornerDownRight,
+  Link2,
   Loader,
   Pencil,
   Plus,
@@ -63,7 +64,9 @@ import {
 } from "@/components/ui/sheet";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { WorkflowTools, historyFor } from "@/components/moneiva/agents/workflow-tools";
-import { AUTOMATIONS } from "@/lib/moneiva/automations-data";
+import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
+import { CAN, useRole } from "@/lib/moneiva/roles";
+import { AUTOMATIONS, type AutomationRow } from "@/lib/moneiva/automations-data";
 import { PartGraph, StepPanel, findNode, mapList, mapNode, newNode, pathTo, removeNode } from "@/components/moneiva/agents/flow-graph";
 import { countNodes, graphOf, type FNode, type NodeType } from "@/lib/moneiva/flow-nodes";
 import {
@@ -110,9 +113,10 @@ export function MultiPartWorkflow({
   const [parts, setParts] = useState<Part[]>(s.parts);
   const [order, setOrder] = useState<string[]>(s.turnOnOrder);
   const [editing, setEditing] = useState(!!startEditing);
+  const can = CAN[useRole()];
   const [dirty, setDirty] = useState(false);
   const [fresh, setFresh] = useState<string | null>(null);
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState<false | true | "existing">(false);
   const [tab, setTab] = useState(startTab === "runs" ? "runs" : "canvas");
   const [runId, setRunId] = useState<string | null>(null);
   // The real steps of every part, collapsed by default so the whole workflow fits on screen.
@@ -353,7 +357,7 @@ export function MultiPartWorkflow({
         : "Saved as a draft.",
     });
   };
-  const addPart = (name: string, start: Start, how: string) => {
+  const addPart = (name: string, start: Start, how: string, from?: AutomationRow) => {
     const id = `part-${Date.now()}`;
     const n = parts.length + 1;
     const first =
@@ -364,11 +368,12 @@ export function MultiPartWorkflow({
       id,
       n,
       name,
-      does: "New part. Add its steps.",
+      does: from ? from.desc : "New part. Add its steps.",
       start,
-      agents: [],
-      steps: [first, "Add a step"],
-      last: "Not run yet",
+      agents: from ? from.agents.split(", ").filter((a) => a !== "No agent") : [],
+      steps: from ? [first, `Steps from ${from.name}`] : [first, "Add a step"],
+      last: from ? from.last : "Not run yet",
+      href: from?.href,
     };
     setParts((all) => [
       ...all.map((x) =>
@@ -385,8 +390,10 @@ export function MultiPartWorkflow({
     setFresh(id);
     setDirty(true);
     setAdding(false);
-    toast.success(`Part ${n} added`, {
-      description: "Click it to add its steps.",
+    toast.success(from ? `${from.name} is now part ${n}` : `Part ${n} added`, {
+      description: from
+        ? "It keeps its steps. Once you publish, it runs as part of this workflow instead of on its own."
+        : "Click it to add its steps.",
     });
   };
 
@@ -438,6 +445,18 @@ export function MultiPartWorkflow({
               name={s.name}
               record={() => ({ name: s.name, parts: parts.map((p) => ({ name: p.name, start: p.start, steps: graphOfPart(p) })) })}
               history={historyFor({ name: s.name, updated: row?.updated, draft: row?.draft, record: { name: s.name, parts: s.parts.map((p) => p.name) } })}
+              extraMenu={
+                can.edit ? (
+                  <DropdownMenuItem
+                    onSelect={() => {
+                      setEditing(true);
+                      setAdding("existing");
+                    }}
+                  >
+                    <Link2 /> Add a workflow you have
+                  </DropdownMenuItem>
+                ) : null
+              }
             />
           </>
         }
@@ -896,9 +915,9 @@ export function MultiPartWorkflow({
         </SheetContent>
       </Sheet>
 
-      <Dialog open={adding} onOpenChange={setAdding}>
+      <Dialog open={!!adding} onOpenChange={(o) => setAdding(o)}>
         <DialogContent className="sm:max-w-[560px]">
-          {adding ? <AddPart parts={parts} onAdd={addPart} /> : null}
+          {adding ? <AddPart initial={adding === "existing" ? "existing" : null} parts={parts} onAdd={addPart} flows={AUTOMATIONS.filter((a) => a.status !== "archived" && !a.parts && a.id !== s.id && !parts.some((p) => p.name === a.name))} /> : null}
         </DialogContent>
       </Dialog>
     </>
@@ -1562,13 +1581,19 @@ function EditPart({
 type Conn = { type: "starts" | "hands"; to: string; text: string };
 
 function AddPart({
+  initial = null,
   parts,
   onAdd,
+  flows,
 }: {
+  initial?: "existing" | null;
   parts: Part[];
-  onAdd: (name: string, start: Start, how: string) => void;
+  onAdd: (name: string, start: Start, how: string, from?: AutomationRow) => void;
+  flows: AutomationRow[];
 }) {
-  const [kind, setKind] = useState<Start["kind"] | null>(null);
+  const [kind, setKind] = useState<Start["kind"] | "existing" | null>(initial);
+  const [flowId, setFlowId] = useState<string | null>(null);
+  const [joinBy, setJoinBy] = useState<"own" | "called">("own");
   const [name, setName] = useState("");
   const [schedule, setSchedule] = useState(SCHEDULES[1]);
   const [event, setEvent] = useState(EVENTS[0]);
@@ -1594,7 +1619,103 @@ function AddPart({
       title: "When something happens",
       sub: "Adds a new lane that starts on an email, a file or a change in Acme.",
     },
+    {
+      k: "existing" as const,
+      icon: Link2,
+      title: "A workflow you already have",
+      sub: "It joins this one as a part, with its steps. It keeps its own start, or another part starts it.",
+    },
   ];
+
+  if (kind === "existing") {
+    const f = flows.find((x) => x.id === flowId);
+    const scheduled = f ? /every|daily|hourly|mondays|at \d/i.test(f.trigger) : false;
+    const start: Start | null = !f
+      ? null
+      : joinBy === "called"
+        ? { kind: "called", by, text: `Called by ${parts.find((x) => x.id === by)?.n}` }
+        : { kind: scheduled ? "schedule" : "event", text: f.trigger };
+    return (
+      <>
+        <DialogHeader>
+          <DialogTitle>Add a workflow you already have</DialogTitle>
+          <DialogDescription>
+            Pick a workflow. It becomes a part of this one and keeps its steps.
+            Nothing changes until you publish.
+          </DialogDescription>
+        </DialogHeader>
+        <ul className="flex max-h-[34vh] flex-col divide-y overflow-y-auto rounded-lg border">
+          {flows.map((x) => (
+            <li key={x.id}>
+              <button
+                type="button"
+                onClick={() => setFlowId(x.id)}
+                aria-pressed={flowId === x.id}
+                className={cn(
+                  "flex w-full items-start gap-3 px-4 py-3 text-left transition hover:bg-muted/60",
+                  flowId === x.id && "bg-blue-50 dark:bg-blue-950",
+                )}
+              >
+                <span
+                  className={cn(
+                    "mt-0.5 grid size-4 flex-none place-items-center rounded-full border",
+                    flowId === x.id && "border-blue-600 bg-blue-600 text-white",
+                  )}
+                >
+                  {flowId === x.id ? <Check className="size-3" /> : null}
+                </span>
+                <span className="flex min-w-0 flex-col gap-0.5">
+                  <span className="font-medium">{x.name}</span>
+                  <span className="text-[13px] text-muted-foreground">
+                    Starts: {x.trigger}
+                  </span>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        {f ? (
+          <div className="flex flex-col gap-1.5">
+            <Label>How it starts in this workflow</Label>
+            <Select value={joinBy} onValueChange={(v) => setJoinBy(v as "own" | "called")}>
+              <SelectTrigger className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="own">Keeps its own start ({f.trigger})</SelectItem>
+                <SelectItem value="called">Another part starts it</SelectItem>
+              </SelectContent>
+            </Select>
+            {joinBy === "called" ? (
+              <Select value={by} onValueChange={setBy}>
+                <SelectTrigger className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {parts.map((x) => (
+                    <SelectItem key={x.id} value={x.id}>
+                      Started by part {x.n}. {x.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            ) : null}
+          </div>
+        ) : null}
+        <DialogFooter>
+          <Button variant="ghost" onClick={() => setKind(null)}>
+            Back
+          </Button>
+          <Button
+            disabled={!f || !start}
+            onClick={() => f && start && onAdd(f.name, start, how, f)}
+          >
+            <Plus /> Add as a part
+          </Button>
+        </DialogFooter>
+      </>
+    );
+  }
 
   if (!kind)
     return (
@@ -1603,7 +1724,7 @@ function AddPart({
           <DialogTitle>Add a part</DialogTitle>
           <DialogDescription>
             A part is a piece of this workflow with its own steps. Pick what
-            starts it.
+            starts it, or bring in a workflow you already have.
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-2">

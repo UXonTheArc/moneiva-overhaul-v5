@@ -84,7 +84,7 @@ const TOURS: Record<string, TourStep[]> = {
     { title: "Cards or a list", body: "Switch between cards and a table. Your choice is remembered.", target: { sel: 'main [aria-label="Show as"]' } },
     { title: "Bigger jobs have parts", body: "A workflow can have parts, each with its own schedule. Grouping BOLs has 5.", target: { text: "5 parts" } },
     { title: "Moneiva noticed something", body: "When two workflows hand work to each other, you can join them into one.", target: { text: "2 workflows work together", parents: 2 } },
-    { title: "Start a new one", body: "Describe it and AI builds it, or start from scratch on a blank canvas. A template is there too.", target: { text: "New workflow", tag: "button" } },
+    { title: "Start a new one", body: "From scratch, from a template, or by combining workflows you have.", target: { text: "New workflow", tag: "button" } },
   ],
   "/workflows/damage-report": [
     { title: "One workflow, start to finish", body: "Read it top to bottom: what starts it, each agent, the check, and the two branches.", target: { text: "1Starts when", tag: "button", parents: 3 } },
