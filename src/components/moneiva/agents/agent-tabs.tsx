@@ -43,6 +43,7 @@ const isVoice = (a: Agent) => a.kind === "inbound" || a.kind === "outbound";
 
 export function ProfileTab({ agent: a }: { agent: Agent }) {
   const [formKey, setFormKey] = useState(0);
+  const [dirty, setDirty] = useState(false);
   const voice = isVoice(a);
   const addrLabel =
     a.kind === "email"
@@ -67,7 +68,16 @@ export function ProfileTab({ agent: a }: { agent: Agent }) {
   const id = (k: string) => `${a.id}-${k}`;
 
   return (
-    <div key={formKey} className="flex max-w-[860px] flex-col gap-4">
+    <div
+      key={formKey}
+      className="flex max-w-[860px] flex-col gap-4"
+      // Any typed change, or a pick from a dropdown (its menu is portaled but React events still bubble here).
+      onChangeCapture={() => setDirty(true)}
+      onClickCapture={(e) => {
+        const t = e.target as HTMLElement;
+        if (t.closest('[role="option"], [role="switch"], [role="checkbox"], [role="radio"]')) setDirty(true);
+      }}
+    >
       <Section title="About" sub="How this agent shows up across Moneiva.">
         <FormRow label="Name" htmlFor={id("name")}>
           <Input id={id("name")} defaultValue={a.name} />
@@ -228,14 +238,33 @@ export function ProfileTab({ agent: a }: { agent: Agent }) {
           />
         </FormRow>
       </Section>
-      <div className="flex justify-end gap-2">
-        <Button variant="outline" onClick={() => setFormKey((k) => k + 1)}>
+      {/* Pinned to the bottom of the view (client ask), so Save is never hidden below a long form. */}
+      <div className="sticky bottom-0 z-10 -mx-6 flex items-center gap-2 border-t bg-background/95 px-6 py-3 backdrop-blur md:-mx-8 md:px-8">
+        <span className="mr-auto flex items-center gap-2 text-[13px] text-muted-foreground">
+          {dirty ? (
+            <>
+              <span className="size-2 rounded-full bg-amber-500" /> Unsaved changes
+            </>
+          ) : (
+            "No changes yet"
+          )}
+        </span>
+        <Button
+          variant="outline"
+          disabled={!dirty}
+          onClick={() => {
+            setFormKey((k) => k + 1);
+            setDirty(false);
+          }}
+        >
           Cancel
         </Button>
         <Button
-          onClick={() =>
-            toast.success("Saved. It applies to the next email or call.")
-          }
+          disabled={!dirty}
+          onClick={() => {
+            setDirty(false);
+            toast.success("Saved. It applies to the next email or call.");
+          }}
         >
           Save changes
         </Button>
