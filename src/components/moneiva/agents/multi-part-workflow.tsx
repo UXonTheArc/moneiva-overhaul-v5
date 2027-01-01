@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useCollapseNavWhile } from "@/components/moneiva/use-collapse-nav"
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowDown,
@@ -117,6 +118,8 @@ export function MultiPartWorkflow({
   const [graphs, setGraphs] = useState<Record<string, FNode[]>>(initialGraphs);
   const [expanded, setExpanded] = useState<string[]>(focus && s.parts.some((p) => p.id === focus) ? [focus] : []);
   const [sel, setSel] = useState<{ part: string; node: string } | null>(null);
+  // A click shows the small card beside the step; the full side panel only opens from "Open details" (or while editing).
+  const [details, setDetails] = useState(false);
   const [zoom, setZoom] = useState(1);
   const canvasRef = useRef<HTMLDivElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
@@ -195,6 +198,8 @@ export function MultiPartWorkflow({
   };
   const selPart = sel ? parts.find((p) => p.id === sel.part) : undefined;
   const selNode = sel && selPart ? findNode(graphOfPart(selPart), sel.node) : undefined;
+  const panelOpen = !!(selNode && selPart) && (editing || details);
+  useCollapseNavWhile(panelOpen);
   const totalSteps = parts.reduce((t, p) => t + countNodes(graphOfPart(p)), 0);
 
   const [live, setLive] = useState(s.status === "live");
@@ -535,7 +540,7 @@ export function MultiPartWorkflow({
           </div>
           <Legend />
 
-          <div className={cn("grid items-start gap-4", selNode && "lg:grid-cols-[minmax(0,1fr)_380px]")}>
+          <div className={cn("grid items-start gap-4", panelOpen && "lg:grid-cols-[minmax(0,1fr)_380px]")}>
           <div
             ref={canvasRef}
             onPointerDown={(e) => {
@@ -618,8 +623,14 @@ export function MultiPartWorkflow({
                         parts={parts}
                         editing={editing}
                         selected={sel?.part === p.id ? sel.node : null}
-                        onSelect={(id) => setSel({ part: p.id, node: id })}
+                        onSelect={(id) => {
+                          setSel({ part: p.id, node: id });
+                          setDetails(false);
+                        }}
                         onInsert={(list, i, t) => insertStep(p.id, list, i, t)}
+                        peek={!editing && !details && sel?.part === p.id ? sel.node : null}
+                        onPeekClose={() => setSel(null)}
+                        onOpenDetails={editing ? undefined : () => setDetails(true)}
                       />
                     </div>
                   ) : (
@@ -748,7 +759,7 @@ export function MultiPartWorkflow({
               ) : null}
             </div>
           </div>
-          {selNode && selPart ? (
+          {selNode && selPart && panelOpen ? (
             <div className="lg:sticky lg:top-4">
               <StepPanel
                 key={selNode.id}
