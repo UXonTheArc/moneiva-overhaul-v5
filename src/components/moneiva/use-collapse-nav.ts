@@ -1,5 +1,6 @@
 "use client"
 
+import type React from "react"
 import { useEffect, useRef } from "react"
 import { useSidebar } from "@/components/ui/sidebar"
 
@@ -35,4 +36,31 @@ export function useCollapseNavWhile(active: boolean) {
     },
     []
   )
+}
+
+/**
+ * When the step panel opens (and the nav folds), the canvas gets narrower and the clicked step can end up
+ * under the panel or off the edge. Once the layout settles, scroll the canvas so that step is in view.
+ */
+export function useKeepStepVisible(scroller: React.RefObject<HTMLElement | null>, nodeId: string | null, active: boolean) {
+  useEffect(() => {
+    if (!active || !nodeId) return
+    const t = setTimeout(() => {
+      const box = scroller.current
+      const el = box?.querySelector<HTMLElement>(`[data-node-id="${CSS.escape(nodeId)}"]`)
+      if (!box || !el) return
+      const b = box.getBoundingClientRect()
+      const r = el.getBoundingClientRect()
+      const pad = 32
+      let dx = 0
+      let dy = 0
+      if (r.left < b.left + pad || r.right > b.right - pad) dx = r.left + r.width / 2 - (b.left + b.width / 2)
+      if (r.top < b.top + pad || r.bottom > b.bottom - pad) dy = r.top + r.height / 2 - (b.top + b.height / 2)
+      if (dx || dy) box.scrollBy({ left: dx, top: dy, behavior: "smooth" })
+      // The page itself may also need to move for a step below the fold.
+      const vr = el.getBoundingClientRect()
+      if (vr.bottom > window.innerHeight || vr.top < 0) el.scrollIntoView({ block: "center", behavior: "smooth" })
+    }, 320) // the nav and the panel column animate for ~200ms
+    return () => clearTimeout(t)
+  }, [scroller, nodeId, active])
 }
