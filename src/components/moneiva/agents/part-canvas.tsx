@@ -1,8 +1,8 @@
 "use client"
 
 import Link from "next/link"
-import { useCollapseNavWhile, useKeepStepVisible } from "@/components/moneiva/use-collapse-nav"
-import { useRef, useState } from "react"
+import { PanelResizer, useCollapseNavWhile, useKeepStepVisible, usePanelWidth } from "@/components/moneiva/use-collapse-nav"
+import { useRef, useState, type CSSProperties } from "react"
 import { ArrowLeft, ArrowRight, Check, Pencil } from "lucide-react"
 import { toast } from "sonner"
 
@@ -50,7 +50,8 @@ export function PartCanvas({ flow, part, startEditing }: { flow: MultiFlow; part
   const panelOpen = !!selNode && (editing || details)
   useCollapseNavWhile(panelOpen)
   const scroller = useRef<HTMLDivElement>(null)
-  useKeepStepVisible(scroller, sel, panelOpen)
+  const [panelW, setPanelW] = usePanelWidth()
+  useKeepStepVisible(scroller, sel, panelOpen, panelW)
   const partHref = (p: Part) => `/workflows/${flow.id}/parts/${p.id}${editing ? "?edit=1" : ""}`
 
   return (
@@ -126,7 +127,10 @@ export function PartCanvas({ flow, part, startEditing }: { flow: MultiFlow; part
         </div>
       ) : null}
 
-      <div className={cn("grid items-start gap-4", panelOpen && "lg:grid-cols-[minmax(0,1fr)_380px]")}>
+      <div
+        className={cn("grid items-start gap-4", panelOpen && "lg:grid-cols-[minmax(0,1fr)_var(--panel-w)]")}
+        style={{ "--panel-w": `${panelW}px` } as CSSProperties}
+      >
         <div
           ref={scroller}
           className={cn(
@@ -149,7 +153,8 @@ export function PartCanvas({ flow, part, startEditing }: { flow: MultiFlow; part
           </div>
         </div>
         {selNode && panelOpen ? (
-          <div className="lg:sticky lg:top-4" data-tour-panel>
+          <div className="relative lg:sticky lg:top-4" data-tour-panel>
+            <PanelResizer width={panelW} onWidth={setPanelW} />
             <StepPanel
               key={selNode.id}
               node={selNode}

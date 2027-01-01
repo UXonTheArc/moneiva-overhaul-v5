@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useCollapseNavWhile, useKeepStepVisible } from "@/components/moneiva/use-collapse-nav"
-import { useEffect, useRef, useState } from "react";
+import { PanelResizer, useCollapseNavWhile, useKeepStepVisible, usePanelWidth } from "@/components/moneiva/use-collapse-nav"
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import {
   ArrowDown,
   ArrowRight,
@@ -200,7 +200,8 @@ export function MultiPartWorkflow({
   const selNode = sel && selPart ? findNode(graphOfPart(selPart), sel.node) : undefined;
   const panelOpen = !!(selNode && selPart) && (editing || details);
   useCollapseNavWhile(panelOpen);
-  useKeepStepVisible(canvasRef, sel?.node ?? null, panelOpen);
+  const [panelW, setPanelW] = usePanelWidth();
+  useKeepStepVisible(canvasRef, sel?.node ?? null, panelOpen, panelW);
   const totalSteps = parts.reduce((t, p) => t + countNodes(graphOfPart(p)), 0);
 
   const [live, setLive] = useState(s.status === "live");
@@ -541,7 +542,10 @@ export function MultiPartWorkflow({
           </div>
           <Legend />
 
-          <div className={cn("grid items-start gap-4", panelOpen && "lg:grid-cols-[minmax(0,1fr)_380px]")}>
+          <div
+            className={cn("grid items-start gap-4", panelOpen && "lg:grid-cols-[minmax(0,1fr)_var(--panel-w)]")}
+            style={{ "--panel-w": `${panelW}px` } as CSSProperties}
+          >
           <div
             ref={canvasRef}
             onPointerDown={(e) => {
@@ -761,7 +765,8 @@ export function MultiPartWorkflow({
             </div>
           </div>
           {selNode && selPart && panelOpen ? (
-            <div className="lg:sticky lg:top-4">
+            <div className="relative lg:sticky lg:top-4">
+              <PanelResizer width={panelW} onWidth={setPanelW} />
               <StepPanel
                 key={selNode.id}
                 node={selNode}
