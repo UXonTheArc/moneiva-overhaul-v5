@@ -4,6 +4,7 @@ import { Pencil, TriangleAlert, X } from "lucide-react"
 import { useMemo, useState } from "react"
 import { toast } from "sonner"
 
+import { WorkflowTools, historyFor } from "@/components/moneiva/agents/workflow-tools"
 import { PageHeader } from "@/components/moneiva/page-header"
 import { STATUS } from "@/components/moneiva/status"
 import { Button } from "@/components/ui/button"
@@ -87,6 +88,11 @@ export function PhoneCheckDetail() {
               <Pencil /> Edit canvas
             </Button>
 </EditOnly>
+            <WorkflowTools
+              name={PHONE_CHECK_INFO.name}
+              record={() => ({ name: PHONE_CHECK_INFO.name, steps })}
+              history={historyFor({ name: PHONE_CHECK_INFO.name, updated: { when: "Dec 22", by: "Sam Rivera" }, record: { name: PHONE_CHECK_INFO.name, steps: steps.length } })}
+            />
           </>
         }
       />

@@ -1,19 +1,15 @@
 "use client"
 
-import { Ellipsis, Pencil } from "lucide-react"
+import { Pencil } from "lucide-react"
 import Link from "next/link"
 import { useState } from "react"
 import { toast } from "sonner"
 
+import { WorkflowTools, historyFor } from "@/components/moneiva/agents/workflow-tools"
 import { PageHeader } from "@/components/moneiva/page-header"
 import { STATUS } from "@/components/moneiva/status"
 import { Button } from "@/components/ui/button"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
+import { DropdownMenuSeparator } from "@/components/ui/dropdown-menu"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import {
   AUTOMATION_STATUS_OPTIONS,
@@ -110,31 +106,28 @@ export function AutomationDetail() {
                 setStatus(s)
               }}
             />
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="icon" aria-label="More actions" className="data-[state=open]:bg-accent">
-                  <Ellipsis />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-[230px]">
-                <MenuItem label="Run a test" sub="Pick a past report and see what would happen" />
-                <MenuItem label="Version history" sub={publishedNote} />
-                <MenuItem label="Duplicate" />
-                <MenuItem label="Rename" />
-                <MenuItem label="Export" />
-                <DropdownMenuSeparator />
-                <MenuItem
-                  label="Archive"
-                  sub="Turns it off and moves it to Archived"
-                  danger
-                  onSelect={() => {
-                    const was = status
-                    setStatus("archived")
-                    toast(`${DAMAGE_REPORT.name} archived.`, { action: { label: "Undo", onClick: () => setStatus(was) } })
-                  }}
-                />
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <WorkflowTools
+              name={DAMAGE_REPORT.name}
+              record={() => ({ name: DAMAGE_REPORT.name, description: DAMAGE_REPORT.description })}
+              history={historyFor({ name: DAMAGE_REPORT.name, updated: { when: "Dec 18", by: "Moneiva team" }, record: { name: DAMAGE_REPORT.name } })}
+              extraMenu={
+                <>
+                  <DropdownMenuSeparator />
+                  <MenuItem label="Run a test" sub="Pick a past report and see what would happen" />
+                  <MenuItem label="Rename" />
+                  <MenuItem label="Export" />
+                  <MenuItem
+                    label="Archive"
+                    sub="Turns it off and moves it to Archived"
+                    onSelect={() => {
+                      const was = status
+                      setStatus("archived")
+                      toast(`${DAMAGE_REPORT.name} archived.`, { action: { label: "Undo", onClick: () => setStatus(was) } })
+                    }}
+                  />
+                </>
+              }
+            />
           </>
         }
       />

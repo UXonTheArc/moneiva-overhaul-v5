@@ -62,6 +62,8 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { WorkflowTools, historyFor } from "@/components/moneiva/agents/workflow-tools";
+import { AUTOMATIONS } from "@/lib/moneiva/automations-data";
 import { PartGraph, StepPanel, findNode, mapList, mapNode, newNode, pathTo, removeNode } from "@/components/moneiva/agents/flow-graph";
 import { countNodes, graphOf, type FNode, type NodeType } from "@/lib/moneiva/flow-nodes";
 import {
@@ -205,6 +207,7 @@ export function MultiPartWorkflow({
   const totalSteps = parts.reduce((t, p) => t + countNodes(graphOfPart(p)), 0);
 
   const [live, setLive] = useState(s.status === "live");
+  const row = AUTOMATIONS.find((a) => a.id === s.id);
   const [oldLive, setOldLive] = useState(s.replaces?.status === "live");
   const [phase, setPhase] = useState<Phase>("idle");
   const [doneSteps, setDoneSteps] = useState(0);
@@ -431,6 +434,11 @@ export function MultiPartWorkflow({
                 <Power /> Turn on
               </Button>
             )}
+            <WorkflowTools
+              name={s.name}
+              record={() => ({ name: s.name, parts: parts.map((p) => ({ name: p.name, start: p.start, steps: graphOfPart(p) })) })}
+              history={historyFor({ name: s.name, updated: row?.updated, draft: row?.draft, record: { name: s.name, parts: s.parts.map((p) => p.name) } })}
+            />
           </>
         }
       />
