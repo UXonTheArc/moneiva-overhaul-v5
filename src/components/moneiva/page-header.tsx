@@ -18,6 +18,8 @@ export function TopBar({ title }: { title: string }) {
         {/* Moneiva team view only, centered in the bar. */}
         <TeamBadge className="absolute left-1/2 hidden -translate-x-1/2 lg:inline-flex" />
         <span className="ml-auto" />
+        {/* Pages that offer Ask AI for Help put it here, so it's always in the same spot (see TopBarAction). */}
+        <div id="topbar-actions" className="flex items-center gap-2 empty:hidden" />
         <ViewModeToggle />
       </header>
       {/* Explain this page opens here, from the bar's divider, and pushes the page down. */}

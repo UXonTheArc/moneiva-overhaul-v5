@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button"
 import type { AutomationRow, SimpleFlow, SimpleStep } from "@/lib/moneiva/automations-data"
 
 import { CanvasSurface, StepCard } from "./canvas"
+import { WorkflowTools, historyFor } from "./workflow-tools"
 import { EditOnly } from "@/components/moneiva/role-switch"
 
 /** A smaller workflow: its canvas opens read-only, so anyone can see how it runs without starting an edit. */
@@ -43,6 +44,7 @@ export function SimpleWorkflow({ row, flow }: { row: AutomationRow; flow: Simple
               <Pencil /> Edit canvas
             </Button>
 </EditOnly>
+            <WorkflowTools name={row.name} record={() => ({ name: row.name, ...flow })} history={historyFor({ name: row.name, updated: row.updated, draft: row.draft, record: { name: row.name, ...flow } })} />
           </>
         }
       />

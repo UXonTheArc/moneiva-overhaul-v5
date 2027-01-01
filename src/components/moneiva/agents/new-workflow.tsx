@@ -17,7 +17,7 @@ import { CAN, useRole } from "@/lib/moneiva/roles"
 import { SUGGESTION, TEMPLATES, multiFlowById, type Part, type Template } from "@/lib/moneiva/workflow-parts-data"
 
 export type Made = { name: string; ids: string[] }
-type Step = "pick" | "scratch" | "recipe" | "group" | "building" | "describe" | "thinking" | "plan"
+type Step = "pick" | "recipe" | "group" | "building" | "describe" | "thinking" | "plan"
 
 const AI_FLOW = "missed-pickup-recovery"
 const AI_EXAMPLES = [
@@ -170,8 +170,8 @@ function Flow({ startWith, onDone, onMade }: { startWith?: "group"; onDone: () =
         </button>
         <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Or build it yourself</p>
         {/* Clients build with AI and templates; the Moneiva team also starts from scratch or combines (see CAN in roles.ts). */}
-        <div className={cn("grid gap-3", can.scratch || can.combine ? "sm:grid-cols-3" : "grid-cols-1")}>
-          {can.scratch ? <Choice icon={<FilePlus2 />} title="Start from scratch" sub="A blank canvas with one part. Add steps and more parts as you go." onClick={() => setStep("scratch")} /> : null}
+        <div className={cn("grid gap-3", can.scratch && can.combine ? "sm:grid-cols-3" : can.scratch || can.combine ? "sm:grid-cols-2" : "grid-cols-1")}>
+          {can.scratch ? <Choice icon={<FilePlus2 />} title="Start from scratch" sub="A blank canvas with one part. Add steps and more parts as you go." onClick={() => { onDone(); router.push("/workflows/new") }} /> : null}
           <Choice icon={<LayoutTemplate />} title="Start from a template" sub="Every part is built and wired for you, in the right order." onClick={() => setStep("recipe")} />
           {can.combine ? <Choice icon={<Link2 />} title="Combine workflows you have" sub="Workflows that already work together become parts of one workflow." onClick={() => setStep("group")} /> : null}
         </div>
@@ -403,34 +403,6 @@ function Flow({ startWith, onDone, onMade }: { startWith?: "group"; onDone: () =
             )
           })}
         </ol>
-      </>
-    )
-
-  if (step === "scratch")
-    return (
-      <>
-        <DialogHeader>
-          <DialogTitle>Start from scratch</DialogTitle>
-          <DialogDescription>You get a canvas with one part. Add its steps, then add more parts if the job needs them.</DialogDescription>
-        </DialogHeader>
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="wf-name">Name</Label>
-          <Input id="wf-name" autoFocus placeholder="Chase missing PODs" value={name} onChange={(e) => setName(e.target.value)} />
-        </div>
-        <DialogFooter>
-          <Button variant="ghost" onClick={() => setStep("pick")}>
-            <ArrowLeft /> Back
-          </Button>
-          <Button
-            disabled={!name.trim()}
-            onClick={() => {
-              onDone()
-              toast(`${name.trim()} would open on a blank canvas`, { description: "A blank canvas isn't part of this mockup. Open Grouping BOLs and press Edit canvas to see editing." })
-            }}
-          >
-            Create workflow
-          </Button>
-        </DialogFooter>
       </>
     )
 
