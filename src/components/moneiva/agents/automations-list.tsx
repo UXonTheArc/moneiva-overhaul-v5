@@ -170,7 +170,7 @@ export function AutomationsList() {
                   ) : (
                     <span className="text-[15px] font-semibold">{r.name}</span>
                   )}
-                  <span className="text-[13px] text-muted-foreground">{r.desc}</span>
+                  <span title={r.desc} className="line-clamp-2 cursor-default text-[13px] text-muted-foreground">{r.desc}</span>
                 </span>
                 <StatusDot status={s} className={cn("pt-0.5 text-[13px]", s === "archived" && "text-muted-foreground")} />
                 <RowMenu r={r} status={s} onOpen={open} onMove={move} />
