@@ -1,6 +1,7 @@
 "use client"
 
 import Link from "next/link"
+import { useCollapseNavWhile } from "@/components/moneiva/use-collapse-nav"
 import { useState } from "react"
 import { ArrowLeft, ArrowRight, Check, Pencil } from "lucide-react"
 import { toast } from "sonner"
@@ -40,6 +41,7 @@ export function PartCanvas({ flow, part, startEditing }: { flow: MultiFlow; part
     setSel(node.id)
   }
   const selNode = sel ? findNode(nodes, sel) : undefined
+  useCollapseNavWhile(!!selNode)
   const partHref = (p: Part) => `/workflows/${flow.id}/parts/${p.id}${editing ? "?edit=1" : ""}`
 
   return (

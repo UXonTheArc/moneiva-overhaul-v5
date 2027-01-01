@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useCollapseNavWhile } from "@/components/moneiva/use-collapse-nav"
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowDown,
@@ -195,6 +196,7 @@ export function MultiPartWorkflow({
   };
   const selPart = sel ? parts.find((p) => p.id === sel.part) : undefined;
   const selNode = sel && selPart ? findNode(graphOfPart(selPart), sel.node) : undefined;
+  useCollapseNavWhile(!!(selNode && selPart));
   const totalSteps = parts.reduce((t, p) => t + countNodes(graphOfPart(p)), 0);
 
   const [live, setLive] = useState(s.status === "live");
