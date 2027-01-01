@@ -1,8 +1,8 @@
 "use client"
 
 import Link from "next/link"
-import { useCollapseNavWhile } from "@/components/moneiva/use-collapse-nav"
-import { useState } from "react"
+import { PanelResizer, useCollapseNavWhile, useKeepStepVisible, usePanelWidth } from "@/components/moneiva/use-collapse-nav"
+import { useRef, useState, type CSSProperties } from "react"
 import { ArrowLeft, ArrowRight, Check, Pencil } from "lucide-react"
 import { toast } from "sonner"
 
@@ -49,6 +49,9 @@ export function PartCanvas({ flow, part, startEditing }: { flow: MultiFlow; part
   const selNode = sel ? findNode(nodes, sel) : undefined
   const panelOpen = !!selNode && (editing || details)
   useCollapseNavWhile(panelOpen)
+  const scroller = useRef<HTMLDivElement>(null)
+  const [panelW, setPanelW] = usePanelWidth()
+  useKeepStepVisible(scroller, sel, panelOpen, panelW)
   const partHref = (p: Part) => `/workflows/${flow.id}/parts/${p.id}${editing ? "?edit=1" : ""}`
 
   return (
@@ -124,8 +127,12 @@ export function PartCanvas({ flow, part, startEditing }: { flow: MultiFlow; part
         </div>
       ) : null}
 
-      <div className={cn("grid items-start gap-4", panelOpen && "lg:grid-cols-[minmax(0,1fr)_380px]")}>
+      <div
+        className={cn("grid items-start gap-4", panelOpen && "lg:grid-cols-[minmax(0,1fr)_var(--panel-w)]")}
+        style={{ "--panel-w": `${panelW}px` } as CSSProperties}
+      >
         <div
+          ref={scroller}
           className={cn(
             "overflow-auto rounded-xl border bg-zinc-50 bg-[radial-gradient(#e4e4e7_1px,transparent_1px)] bg-size-[16px_16px] py-6 [contain:inline-size] dark:bg-zinc-900 dark:bg-[radial-gradient(#3f3f46_1px,transparent_1px)]",
             editing && "border-amber-300 dark:border-amber-800"
@@ -146,7 +153,8 @@ export function PartCanvas({ flow, part, startEditing }: { flow: MultiFlow; part
           </div>
         </div>
         {selNode && panelOpen ? (
-          <div className="lg:sticky lg:top-4" data-tour-panel>
+          <div className="relative lg:sticky lg:top-4" data-tour-panel>
+            <PanelResizer width={panelW} onWidth={setPanelW} />
             <StepPanel
               key={selNode.id}
               node={selNode}

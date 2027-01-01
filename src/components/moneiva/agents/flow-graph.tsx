@@ -179,7 +179,7 @@ function Seq({ items, list, ...props }: GraphProps & { items: FNode[]; list: str
           {props.onOpenDetails ? (
             <Popover open={props.peek === n.id} onOpenChange={(o) => (o ? null : props.onPeekClose?.())}>
               <PopoverAnchor asChild>
-                <div>
+                <div data-node-id={n.id}>
                   <NodeCard n={n} parts={props.parts} selected={props.selected === n.id} onClick={() => props.onSelect(n.id)} />
                 </div>
               </PopoverAnchor>
@@ -188,7 +188,9 @@ function Seq({ items, list, ...props }: GraphProps & { items: FNode[]; list: str
               </PopoverContent>
             </Popover>
           ) : (
-            <NodeCard n={n} parts={props.parts} selected={props.selected === n.id} onClick={() => props.onSelect(n.id)} />
+            <div data-node-id={n.id}>
+              <NodeCard n={n} parts={props.parts} selected={props.selected === n.id} onClick={() => props.onSelect(n.id)} />
+            </div>
           )}
           {n.branches ? (
             <>
