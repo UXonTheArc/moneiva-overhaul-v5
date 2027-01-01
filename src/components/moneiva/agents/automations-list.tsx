@@ -247,15 +247,17 @@ export function AutomationsList() {
                         <span className="font-medium">{r.name}</span>
                       )}
                       <span className="text-xs text-muted-foreground">{r.desc}</span>
-                      <RowChips r={r} status={s} />
+                      <RowChips r={r} status={s} list />
                     </div>
                   </TableCell>
                   <TableCell className="max-w-[220px] whitespace-normal text-muted-foreground">
                     {r.trigger}
+                    {stepsFor(r) ? <StepsPill n={stepsFor(r)} className="mt-1.5 flex" /> : null}
                   </TableCell>
                   <TableCell>
-                    <span className="flex flex-wrap items-center gap-1.5">
+                    <span className="flex flex-col items-start gap-1.5">
                       <StatusDot status={s} className={s === "archived" ? "text-muted-foreground" : undefined} />
+                      {r.draft && s !== "archived" ? <Unpublished r={r} /> : null}
                     </span>
                   </TableCell>
                   <TableCell className={`text-[13px] whitespace-normal ${r.agents === "No agent" ? "text-muted-foreground" : ""}`}>{r.agents}</TableCell>
@@ -362,8 +364,17 @@ function HealthFilter({ picked, onChange, count }: { picked: Health[]; onChange:
 
 const PILL = "inline-flex h-5 w-fit items-center gap-1 whitespace-nowrap rounded-full border px-2 text-[11px] font-medium"
 
+/** The client's steps pill: white, thin grey border, round ends, lightning icon. */
+function StepsPill({ n, className }: { n: number; className?: string }) {
+  return (
+    <span className={cn(PILL, "bg-background font-normal text-foreground tabular-nums", className)}>
+      <Zap className="size-3 text-muted-foreground" /> {n} steps
+    </span>
+  )
+}
+
 /** Row 1: how the workflow is built (its parts, or the workflow it's a part of). Row 2: everything else. */
-function RowChips({ r, status }: { r: AutomationRow; status: AgentStatus }) {
+function RowChips({ r, status, list }: { r: AutomationRow; status: AgentStatus; list?: boolean }) {
   const steps = stepsFor(r)
   const live = status !== "archived"
   return (
@@ -383,11 +394,9 @@ function RowChips({ r, status }: { r: AutomationRow; status: AgentStatus }) {
         </span>
       ) : null}
       <span className="flex flex-wrap items-center gap-1">
-        {steps ? (
+        {steps && !list ? (
           // The client's pill: white, thin grey border, round ends, lightning icon.
-          <span className={cn(PILL, "bg-background font-normal text-foreground tabular-nums")}>
-            <Zap className="size-3 text-muted-foreground" /> {steps} steps
-          </span>
+          <StepsPill n={steps} />
         ) : null}
         {r.common ? (
           <span title="Other workflows can start this one" className={cn(PILL, "cursor-default border-violet-200 bg-violet-50 text-violet-800 dark:border-violet-900 dark:bg-violet-950 dark:text-violet-200")}>
@@ -395,7 +404,7 @@ function RowChips({ r, status }: { r: AutomationRow; status: AgentStatus }) {
           </span>
         ) : null}
         {live && r.health ? <HealthBadge r={r} /> : null}
-        {live && r.draft ? <Unpublished r={r} /> : null}
+        {live && r.draft && !list ? <Unpublished r={r} /> : null}
         {r.last === "Just created" ? <ToneBadge tone="blue" className="rounded-full text-[11px]">Just created</ToneBadge> : null}
       </span>
     </span>
