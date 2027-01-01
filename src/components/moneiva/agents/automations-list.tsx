@@ -252,11 +252,11 @@ export function AutomationsList() {
                   </TableCell>
                   <TableCell className="max-w-[220px] whitespace-normal text-muted-foreground">
                     {r.trigger}
-                    {stepsFor(r) ? <StepsPill n={stepsFor(r)} className="mt-1.5 flex" /> : null}
                   </TableCell>
                   <TableCell>
                     <span className="flex flex-col items-start gap-1.5">
                       <StatusDot status={s} className={s === "archived" ? "text-muted-foreground" : undefined} />
+                      {r.health && s !== "archived" ? <HealthBadge r={r} /> : null}
                       {r.draft && s !== "archived" ? <Unpublished r={r} /> : null}
                     </span>
                   </TableCell>
@@ -394,7 +394,7 @@ function RowChips({ r, status, list }: { r: AutomationRow; status: AgentStatus; 
         </span>
       ) : null}
       <span className="flex flex-wrap items-center gap-1">
-        {steps && !list ? (
+        {steps ? (
           // The client's pill: white, thin grey border, round ends, lightning icon.
           <StepsPill n={steps} />
         ) : null}
@@ -403,7 +403,7 @@ function RowChips({ r, status, list }: { r: AutomationRow; status: AgentStatus; 
             <Share2 className="size-3" /> Common
           </span>
         ) : null}
-        {live && r.health ? <HealthBadge r={r} /> : null}
+        {live && r.health && !list ? <HealthBadge r={r} /> : null}
         {live && r.draft && !list ? <Unpublished r={r} /> : null}
         {r.last === "Just created" ? <ToneBadge tone="blue" className="rounded-full text-[11px]">Just created</ToneBadge> : null}
       </span>
