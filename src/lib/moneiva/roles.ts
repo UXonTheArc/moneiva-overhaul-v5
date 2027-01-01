@@ -38,7 +38,7 @@ export const CAN: Record<Role, {
   platform: boolean
 }> = {
   internal: { pickEngine: true, internalAgents: true, internalSteps: true, scratch: true, combine: true, runSettings: true, edit: true, platform: true },
-  external: { pickEngine: false, internalAgents: false, internalSteps: false, scratch: true, combine: false, runSettings: false, edit: true, platform: false },
+  external: { pickEngine: false, internalAgents: false, internalSteps: false, scratch: true, combine: true, runSettings: false, edit: true, platform: false },
   viewer: { pickEngine: false, internalAgents: false, internalSteps: false, scratch: false, combine: false, runSettings: false, edit: false, platform: false },
 }
 

@@ -1211,7 +1211,7 @@ function ViewPart({
         </Row>
         <Row label="Last run">{p.last}</Row>
       </div>
-      <SheetFooter className="flex-row border-t p-5">
+      <SheetFooter className="sticky bottom-0 mt-auto flex-row border-t bg-background p-5">
         <Button size="sm" asChild>
           <Link href={`/workflows/${flowId}/parts/${p.id}`}>Open its canvas</Link>
         </Button>
@@ -1561,7 +1561,7 @@ function EditPart({
           </Button>
         </div>
       </div>
-      <SheetFooter className="flex-row items-center border-t p-5">
+      <SheetFooter className="sticky bottom-0 mt-auto flex-row items-center border-t bg-background p-5">
         <Button size="sm" onClick={save}>
           <Check /> Save part
         </Button>

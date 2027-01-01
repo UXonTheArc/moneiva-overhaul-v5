@@ -17,6 +17,7 @@ export type NodeType =
   | "wait"
   | "needs"
   | "startPart"
+  | "runWorkflow"
   | "end"
   // Moneiva team only
   | "api"
@@ -47,6 +48,7 @@ export const NODE_TYPES: { type: NodeType; name: string; hint: string; internal?
   { type: "wait", name: "Wait", hint: "Pause, then carry on" },
   { type: "needs", name: "Send to Needs you", hint: "A person takes it from here" },
   { type: "startPart", name: "Start another part", hint: "Hand work to a part of this workflow" },
+  { type: "runWorkflow", name: "Run a workflow you have", hint: "Start one of your other workflows from here" },
   { type: "end", name: "End", hint: "Stop this path" },
   { type: "memory", name: "Search memory", hint: "What Moneiva knows about this sender or load", internal: true },
   { type: "api", name: "Call an API", hint: "Any system with an API", internal: true },
@@ -105,6 +107,8 @@ export function subOf(n: FNode, parts: Part[] = []): string {
       return `Wait ${c.for || ""}`
     case "needs":
       return "Send to Needs you"
+    case "runWorkflow":
+      return `Runs · ${c.workflow || "Pick a workflow"}`
     case "memory":
       return `Search memory · ${c.query || "…"}`
     case "api":

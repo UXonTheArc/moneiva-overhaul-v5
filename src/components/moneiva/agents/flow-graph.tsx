@@ -24,6 +24,7 @@ import {
   Variable,
   X,
   Zap,
+  Workflow,
   ArrowRight,
   TriangleAlert,
 } from "lucide-react"
@@ -39,6 +40,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { INTERNAL_TYPES, NODE_TYPES, outputsOf, subOf, typeName, type Branch, type Cond, type FNode, type NodeType } from "@/lib/moneiva/flow-nodes"
 import { CAN, ENGINE_AGENTS, MODELS, useRole } from "@/lib/moneiva/roles"
 import type { Part } from "@/lib/moneiva/workflow-parts-data"
+import { AUTOMATIONS } from "@/lib/moneiva/automations-data"
 import { AppLogo, appFromText, type App } from "./step-logo"
 
 // ---------- look ----------
@@ -55,6 +57,7 @@ const LOOK: Record<NodeType, { icon: React.ElementType; tone: string }> = {
   wait: { icon: Hourglass, tone: "bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-200" },
   needs: { icon: Inbox, tone: "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-200" },
   startPart: { icon: CornerDownRight, tone: "bg-indigo-600 text-white" },
+  runWorkflow: { icon: Workflow, tone: "bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-200" },
   end: { icon: CircleStop, tone: "bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400" },
   memory: { icon: BrainCircuit, tone: "bg-zinc-800 text-white dark:bg-zinc-200 dark:text-zinc-900" },
   api: { icon: Globe, tone: "bg-zinc-800 text-white dark:bg-zinc-200 dark:text-zinc-900" },
@@ -83,6 +86,7 @@ export function warnOf(n: FNode): string | null {
   if ((n.type === "lookup" || n.type === "update") && empty("action")) return n.type === "lookup" ? "Pick what to look up" : "Pick what to save"
   if (n.type === "email" && empty("to")) return "Add who it goes to"
   if (n.type === "startPart" && empty("part")) return "Pick a part"
+  if (n.type === "runWorkflow" && empty("workflow")) return "Pick a workflow"
   if (n.type === "switch" && empty("field")) return "Pick a field"
   if (n.type === "set" && empty("name")) return "Name the variable"
   if (n.type === "decision" && !((c.conds as Cond[] | undefined)?.[0]?.v)) return "Add a condition"
@@ -304,6 +308,7 @@ function StepPeek({ n, parts, onOpen, onClose }: { n: FNode; parts: Part[]; onOp
   if (n.type === "agent" && str("ask")) facts.push(["Asks", str("ask")])
   if (n.type === "email" && str("subject")) facts.push(["Subject", str("subject")])
   if (n.type === "wait" && str("for")) facts.push(["Waits", str("for")])
+  if (n.type === "runWorkflow" && str("workflow")) facts.push(["Then", str("then") || "Wait for it to finish"])
   if (n.branches?.length) facts.push([n.branches.length === 2 && n.type === "decision" ? "Then" : "Paths", n.branches.map((b) => b.label).join(" · ")])
   if (outs.length) facts.push(["Hands on", outs.slice(0, 4).join(", ") + (outs.length > 4 ? ` +${outs.length - 4} more` : "")])
   return (
@@ -800,6 +805,41 @@ export function StepPanel({
               </div>
               {text("how", "How often", "once per load")}
               <p className="rounded-md bg-muted/50 px-3 py-2 text-xs text-muted-foreground">That part gets this item and runs its own steps. On the canvas it shows as Started by this part.</p>
+            </>
+          ) : null}
+          {node.type === "runWorkflow" ? (
+            <>
+              <div className="flex flex-col gap-1.5">
+                <Label>Workflow</Label>
+                <Select value={str("workflow") || undefined} onValueChange={(v) => set("workflow", v)}>
+                  <SelectTrigger className="w-full">
+                    <SelectValue placeholder="Pick a workflow" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {AUTOMATIONS.filter((a) => a.status !== "archived").map((a) => (
+                      <SelectItem key={a.id} value={a.name}>
+                        {a.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label>Then</Label>
+                <Select value={str("then") || "Wait for it to finish"} onValueChange={(v) => set("then", v)}>
+                  <SelectTrigger className="w-full">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {["Wait for it to finish", "Carry on right away"].map((x) => (
+                      <SelectItem key={x} value={x}>
+                        {x}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <p className="rounded-md bg-muted/50 px-3 py-2 text-xs text-muted-foreground">That workflow gets this item and runs its own steps. It stays its own workflow, so changes to it apply everywhere it runs. To see its steps on this canvas instead, add it as a part.</p>
             </>
           ) : null}
           {node.type === "end" ? <p className="text-xs text-muted-foreground">This path stops here. Nothing else runs for this item.</p> : null}
