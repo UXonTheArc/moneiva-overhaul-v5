@@ -379,13 +379,15 @@ function RowChips({ r, status, list }: { r: AutomationRow; status: AgentStatus; 
   const live = status !== "archived"
   return (
     <span className="mt-1 flex flex-col gap-1">
-      {r.parts || r.partOf ? (
+      {/* In the list, steps share the first row with parts (Jake). On cards that row is parts and "Also part of" only. */}
+      {r.parts || r.partOf || (list && steps) ? (
         <span className="flex flex-wrap items-center gap-1">
           {r.parts ? (
             <span className={cn(PILL, "border-blue-200 bg-blue-50 text-blue-800 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-200")}>
               <Layers3 className="size-3" /> {r.parts} parts
             </span>
           ) : null}
+          {list && steps ? <StepsPill n={steps} /> : null}
           {r.partOf ? (
             <Link href={r.partOf.href} className={cn(PILL, "border-transparent bg-muted text-muted-foreground hover:underline")}>
               Also part {r.partOf.n} of {r.partOf.name}
@@ -394,10 +396,7 @@ function RowChips({ r, status, list }: { r: AutomationRow; status: AgentStatus; 
         </span>
       ) : null}
       <span className="flex flex-wrap items-center gap-1">
-        {steps ? (
-          // The client's pill: white, thin grey border, round ends, lightning icon.
-          <StepsPill n={steps} />
-        ) : null}
+        {steps && !list ? <StepsPill n={steps} /> : null}
         {r.common ? (
           <span title="Other workflows can start this one" className={cn(PILL, "cursor-default border-violet-200 bg-violet-50 text-violet-800 dark:border-violet-900 dark:bg-violet-950 dark:text-violet-200")}>
             <Share2 className="size-3" /> Common
