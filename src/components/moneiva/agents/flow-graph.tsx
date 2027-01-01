@@ -24,10 +24,13 @@ import {
   Variable,
   X,
   Zap,
+  ArrowRight,
+  TriangleAlert,
 } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
+import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -152,6 +155,10 @@ type GraphProps = {
   selected?: string | null
   onSelect: (id: string) => void
   onInsert: (list: string, index: number, type: NodeType) => void
+  /** The step whose small card is showing beside it (view mode). "Open details" opens the full side panel. */
+  peek?: string | null
+  onPeekClose?: () => void
+  onOpenDetails?: (id: string) => void
 }
 
 /** A part's steps, top to bottom. Decisions and switches split into side-by-side paths. */
@@ -169,7 +176,20 @@ function Seq({ items, list, ...props }: GraphProps & { items: FNode[]; list: str
       {items.map((n, i) => (
         <div key={n.id} className="flex flex-col items-center">
           {i > 0 ? <Joint editing={props.editing} onAdd={(t) => props.onInsert(list, i, t)} /> : null}
-          <NodeCard n={n} parts={props.parts} selected={props.selected === n.id} onClick={() => props.onSelect(n.id)} />
+          {props.onOpenDetails ? (
+            <Popover open={props.peek === n.id} onOpenChange={(o) => (o ? null : props.onPeekClose?.())}>
+              <PopoverAnchor asChild>
+                <div>
+                  <NodeCard n={n} parts={props.parts} selected={props.selected === n.id} onClick={() => props.onSelect(n.id)} />
+                </div>
+              </PopoverAnchor>
+              <PopoverContent side="right" align="start" sideOffset={12} collisionPadding={16} className="w-[300px] p-0" onOpenAutoFocus={(e) => e.preventDefault()}>
+                <StepPeek n={n} parts={props.parts} onOpen={() => props.onOpenDetails?.(n.id)} onClose={() => props.onPeekClose?.()} />
+              </PopoverContent>
+            </Popover>
+          ) : (
+            <NodeCard n={n} parts={props.parts} selected={props.selected === n.id} onClick={() => props.onSelect(n.id)} />
+          )}
           {n.branches ? (
             <>
               <span aria-hidden className="h-4 w-0.5 bg-zinc-300 dark:bg-zinc-600" />
@@ -256,6 +276,69 @@ function Joint({ editing, onAdd, last }: { editing: boolean; onAdd: (t: NodeType
         </DropdownMenuContent>
       </DropdownMenu>
       {last ? null : <span aria-hidden className="h-2 w-0.5 bg-zinc-300 dark:bg-zinc-600" />}
+    </div>
+  )
+}
+
+/** What a condition reads like in a sentence. */
+const condText = (c: Cond) => [c.v, c.op, c.val].filter(Boolean).join(" ")
+
+/**
+ * The small card that opens beside a clicked step: what it is, its key settings, any problem.
+ * Most clicks are a quick look, so the full side panel only opens from "Open details".
+ */
+function StepPeek({ n, parts, onOpen, onClose }: { n: FNode; parts: Part[]; onOpen: () => void; onClose: () => void }) {
+  const { icon: Icon, tone } = LOOK[n.type]
+  const warn = warnOf(n)
+  const sub = subOf(n, parts)
+  const outs = outputsOf(n).filter((o) => o !== "Step link")
+  const facts: [string, string][] = []
+  const c = n.cfg
+  const str = (k: string) => (typeof c[k] === "string" && c[k] ? (c[k] as string) : "")
+  if (n.type === "decision") {
+    const conds = (c.conds as Cond[] | undefined)?.filter((x) => x.v) ?? []
+    if (conds.length) facts.push(["Checks", conds.map(condText).join(", and ")])
+  }
+  if (n.type === "agent" && str("ask")) facts.push(["Asks", str("ask")])
+  if (n.type === "email" && str("subject")) facts.push(["Subject", str("subject")])
+  if (n.type === "wait" && str("for")) facts.push(["Waits", str("for")])
+  if (n.branches?.length) facts.push([n.branches.length === 2 && n.type === "decision" ? "Then" : "Paths", n.branches.map((b) => b.label).join(" · ")])
+  if (outs.length) facts.push(["Hands on", outs.slice(0, 4).join(", ") + (outs.length > 4 ? ` +${outs.length - 4} more` : "")])
+  return (
+    <div className="flex flex-col">
+      <div className="flex items-start gap-2.5 px-3.5 pt-3">
+        <span className={cn("grid size-7 flex-none place-items-center rounded-lg", tone)}>
+          <Icon className="size-3.5" />
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="text-[11px] font-medium tracking-wide text-muted-foreground uppercase">{typeName(n.type)}</span>
+          <span className="text-sm leading-snug font-medium">{n.label || sub}</span>
+        </span>
+        <Button size="icon" variant="ghost" className="-mt-1 -mr-1.5 size-7" aria-label="Close" onClick={onClose}>
+          <X className="size-3.5" />
+        </Button>
+      </div>
+      {sub && n.label ? <p className="px-3.5 pt-1 text-[13px] text-muted-foreground">{sub}</p> : null}
+      {facts.length ? (
+        <dl className="mt-2.5 flex flex-col gap-1.5 border-t px-3.5 pt-2.5 text-[13px]">
+          {facts.map(([k, v]) => (
+            <div key={k} className="grid grid-cols-[72px_1fr] gap-2">
+              <dt className="text-muted-foreground">{k}</dt>
+              <dd className="line-clamp-2">{v}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
+      {warn ? (
+        <p className="mx-3.5 mt-2.5 flex items-center gap-1.5 rounded-md bg-amber-50 px-2 py-1.5 text-[12px] font-medium text-amber-900 dark:bg-amber-950 dark:text-amber-200">
+          <TriangleAlert className="size-3.5 flex-none" /> {warn}
+        </p>
+      ) : null}
+      <div className="mt-3 flex justify-end border-t px-2 py-1.5">
+        <Button size="sm" variant="ghost" className="h-7 text-blue-700 hover:text-blue-800 dark:text-blue-300" onClick={onOpen}>
+          Open details <ArrowRight className="size-3.5" />
+        </Button>
+      </div>
     </div>
   )
 }

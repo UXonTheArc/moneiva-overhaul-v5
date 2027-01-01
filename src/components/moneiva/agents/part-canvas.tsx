@@ -28,6 +28,12 @@ export function PartCanvas({ flow, part, startEditing }: { flow: MultiFlow; part
   const [editing, setEditing] = useState(!!startEditing)
   const [nodes, setNodes] = useState<FNode[]>(() => graphOf(flow.id, part, parts))
   const [sel, setSel] = useState<string | null>(null)
+  // A click shows the small card beside the step; the full side panel only opens from "Open details" (or while editing).
+  const [details, setDetails] = useState(false)
+  const pick = (id: string | null) => {
+    setSel(id)
+    setDetails(false)
+  }
   const [dirty, setDirty] = useState(false)
   const change = (fn: (g: FNode[]) => FNode[]) => {
     setNodes(fn)
@@ -41,7 +47,8 @@ export function PartCanvas({ flow, part, startEditing }: { flow: MultiFlow; part
     setSel(node.id)
   }
   const selNode = sel ? findNode(nodes, sel) : undefined
-  useCollapseNavWhile(!!selNode)
+  const panelOpen = !!selNode && (editing || details)
+  useCollapseNavWhile(panelOpen)
   const partHref = (p: Part) => `/workflows/${flow.id}/parts/${p.id}${editing ? "?edit=1" : ""}`
 
   return (
@@ -117,7 +124,7 @@ export function PartCanvas({ flow, part, startEditing }: { flow: MultiFlow; part
         </div>
       ) : null}
 
-      <div className={cn("grid items-start gap-4", selNode && "lg:grid-cols-[minmax(0,1fr)_380px]")}>
+      <div className={cn("grid items-start gap-4", panelOpen && "lg:grid-cols-[minmax(0,1fr)_380px]")}>
         <div
           className={cn(
             "overflow-auto rounded-xl border bg-zinc-50 bg-[radial-gradient(#e4e4e7_1px,transparent_1px)] bg-size-[16px_16px] py-6 [contain:inline-size] dark:bg-zinc-900 dark:bg-[radial-gradient(#3f3f46_1px,transparent_1px)]",
@@ -125,10 +132,20 @@ export function PartCanvas({ flow, part, startEditing }: { flow: MultiFlow; part
           )}
         >
           <div className="mx-auto w-max">
-            <PartGraph nodes={nodes} parts={parts} editing={editing} selected={sel} onSelect={setSel} onInsert={insert} />
+            <PartGraph
+              nodes={nodes}
+              parts={parts}
+              editing={editing}
+              selected={sel}
+              onSelect={pick}
+              onInsert={insert}
+              peek={!editing && !details ? sel : null}
+              onPeekClose={() => pick(null)}
+              onOpenDetails={editing ? undefined : () => setDetails(true)}
+            />
           </div>
         </div>
-        {selNode ? (
+        {selNode && panelOpen ? (
           <div className="lg:sticky lg:top-4" data-tour-panel>
             <StepPanel
               key={selNode.id}
