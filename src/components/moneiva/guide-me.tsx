@@ -79,14 +79,17 @@ function act(actions: TourAction[] | undefined, done: () => void) {
 }
 
 /** Top bar button. Starts a guided overlay tour of the current page. */
-export function GuideMeButton({ className }: { className?: string }) {
+export function GuideMeButton({ className, onStart }: { className?: string; onStart?: () => void }) {
   const path = usePathname()
   const [on, setOn] = useState(false)
   return (
     <>
       <button
         type="button"
-        onClick={() => setOn(true)}
+        onClick={() => {
+          onStart?.()
+          setOn(true)
+        }}
         className={cn(
           "group inline-flex h-8 items-center gap-1.5 rounded-full border border-border bg-background px-3 text-[13px] font-medium text-foreground transition-all duration-300 hover:border-blue-300 hover:bg-blue-50 dark:hover:bg-blue-950",
           className
