@@ -5,7 +5,6 @@ import { Separator } from "@/components/ui/separator"
 import { SidebarTrigger } from "@/components/ui/sidebar"
 import { ViewModeToggle } from "@/components/moneiva/view-mode"
 import { ExplainSheet } from "@/components/moneiva/page-summary"
-import { GuideMeButton } from "@/components/moneiva/guide-me"
 import { TeamBadge } from "@/components/moneiva/role-switch"
 
 /** The thin bar at the top of the content area: sidebar toggle plus the page name. Sticky, so it stays put when a phone restores scroll on refresh. */
@@ -19,7 +18,6 @@ export function TopBar({ title }: { title: string }) {
         {/* Moneiva team view only, centered in the bar. */}
         <TeamBadge className="absolute left-1/2 hidden -translate-x-1/2 lg:inline-flex" />
         <span className="ml-auto" />
-        <GuideMeButton />
         <ViewModeToggle />
       </header>
       {/* Explain this page opens here, from the bar's divider, and pushes the page down. */}

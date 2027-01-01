@@ -5,6 +5,7 @@ import { BookOpenText, X } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import { setViewMode, useViewMode } from "@/components/moneiva/view-mode"
+import { GuideMeButton } from "@/components/moneiva/guide-me"
 import { AUTOMATIONS, SIMPLE_FLOWS } from "@/lib/moneiva/automations-data"
 import { summaryFor, type PageSummary as Summary } from "@/lib/moneiva/page-summaries"
 import { multiFlowById } from "@/lib/moneiva/workflow-parts-data"
@@ -79,14 +80,18 @@ export function ExplainSheet() {
                   {s?.purpose ?? "This page isn't explained yet."}
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setViewMode("deep")}
-                aria-label="Hide explanation"
-                className="grid size-8 flex-none place-items-center rounded-full text-muted-foreground hover:bg-black/5 hover:text-foreground dark:hover:bg-white/10"
-              >
-                <X className="size-4" />
-              </button>
+              {/* Guide me lives here. Starting it closes the sheet, so the tour points at the page itself. */}
+              <div className="flex flex-none items-center gap-1">
+                <GuideMeButton onStart={() => setViewMode("deep")} />
+                <button
+                  type="button"
+                  onClick={() => setViewMode("deep")}
+                  aria-label="Hide explanation"
+                  className="grid size-8 flex-none place-items-center rounded-full text-muted-foreground hover:bg-black/5 hover:text-foreground dark:hover:bg-white/10"
+                >
+                  <X className="size-4" />
+                </button>
+              </div>
             </div>
 
             {s?.stats?.length ? (
